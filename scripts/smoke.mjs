@@ -72,7 +72,7 @@ try {
   await page.locator('#export').click();
   await page.getByText('Choose a whole frame rate from 1 to 30 fps.').waitFor();
   await page.locator('#fps').fill('5');
-  const bytes=[...await readFile('public/sample-dive.ssrf')];
+  const bytes=[...await readFile('src/sample-dive.ssrf')];
   await dropFile(page,'#logDrop','wrong.mp4',[]);
   await page.getByText('Drop one SSRF or XML file.').waitFor();
   await dropFile(page,'#logDrop','dropped.ssrf',bytes);

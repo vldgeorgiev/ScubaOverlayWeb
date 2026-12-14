@@ -1,8 +1,7 @@
 {
   "name": "scubaoverlayweb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
     "test": "node scripts/smoke.mjs",
     "dev": "vite --host 0.0.0.0",
@@ -27,5 +26,12 @@
     "playwright-core": "^1.66.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.3"
-  }
+  },
+  "exports": [
+    "./src/main.ts"
+  ],
+  "files": [
+    "src",
+    "LICENSE"
+  ]
 }

@@ -9,7 +9,7 @@
 - Use the existing Canvas renderer for preview, PNG, and MP4. Keep output timestamps relative to the selected segment and displayed dive time relative to the dive start. Preserve the exact duration of a partial final frame.
 - Preserve missing readings as missing and keep oxygen partial pressure independent of tank-pressure unit conversion. Treat camera timestamps and file dates as editable matching inputs.
 - Keep templates declarative. Resolve custom background images from the local files the user selected. Never evaluate template fields as code.
-- Keep media artifacts and personal logs out of Git. The public sample and bundled template assets have upstream provenance in [template notices](public/template-notices/README.md).
+- Keep media artifacts and personal logs out of Git. The bundled sample and bundled template assets have upstream provenance in [README credits](README.md#credits).
 
 ## Code map
 

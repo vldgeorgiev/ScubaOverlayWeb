@@ -2,7 +2,7 @@
 
 Turn a dive-computer log into a video overlay for your dive footage. Choose a Perdix-style instrument panel or a depth profile, preview the dive, and export a PNG or MP4. The browser reads your log and camera clip locally and renders the overlay on your device.
 
-[Examples](#examples) · [Features](#features) · [Run locally](#run-locally) · [Make an overlay](#make-an-overlay) · [Match a camera clip](#match-a-camera-clip) · [Custom templates](#use-a-custom-template) · [Browser help](#browser-and-export-help) · [Contribute](#build-and-contribute)
+[Examples](#examples) · [Features](#features) · [Run locally](#run-locally) · [Make an overlay](#make-an-overlay) · [Match a camera clip](#match-a-camera-clip) · [Custom templates](#use-a-custom-template) · [Browser help](#browser-and-export-help) · [Contribute](#build-and-contribute) · [Credits](#credits)
 
 ## Examples
 
@@ -12,7 +12,7 @@ Turn a dive-computer log into a video overlay for your dive footage. Choose a Pe
 
 ![Underwater cave footage with a keyed Perdix instrument overlay in the lower-right corner](docs/images/sample-overlay-frame.png)
 
-*Example renders and composited footage from the Python ScubaOverlay project.* [Image credits](public/template-notices/README.md)
+*Example renders and composited footage from the Python ScubaOverlay project.* [Image credits](#credits)
 
 ## Features
 
@@ -81,4 +81,27 @@ MP4 export needs a trusted HTTPS connection or desktop `localhost`. A phone conn
 
 ## Build and contribute
 
-Run `npm run build` to generate the static site in `dist/`. For repository instructions and tests, see [AGENTS.md](AGENTS.md). For the origin and license of bundled reference material, see [template notices](public/template-notices/README.md).
+Run `npm run build` to generate the static site in `dist/`. For repository instructions and tests, see [AGENTS.md](AGENTS.md).
+
+## Embed in another site
+
+The package exports `mount` for Vite-based hosts such as Astro. Call it in a browser script with a dedicated container.
+
+```ts
+import { mount } from 'scubaoverlayweb';
+
+const container = document.getElementById('dive-overlay');
+if (container) mount(container, { language: 'bg' });
+```
+
+The app defaults to English. Set `language` to `bg` for Bulgarian. Set theme variables on the container to match the host, including `--scuba-font`, `--scuba-panel`, `--scuba-text`, `--scuba-accent`, `--scuba-radius`, and `--scuba-gap`. The app imports its templates, images, and sample through Vite. Its styles are scoped to the container.
+
+Build a versioned package with `npm pack`. The host can install that tarball and pin it in its own lockfile.
+
+## Credits
+
+The four YAML templates, Perdix background image, sample dive, and README example images come from the Python ScubaOverlay project at commit `0d1919584abae10799c2263133cf1d3de9c6be72`. See the accompanying [upstream GPL-3.0 license](LICENSE).
+
+- [Templates and Perdix background](https://github.com/vldgeorgiev/ScubaOverlay/tree/0d1919584abae10799c2263133cf1d3de9c6be72/templates)
+- [Sample dive](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/sample-logs/dive426.ssrf)
+- [README example images](https://github.com/vldgeorgiev/ScubaOverlay/tree/0d1919584abae10799c2263133cf1d3de9c6be72/docs)
