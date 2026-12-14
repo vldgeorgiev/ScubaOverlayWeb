@@ -57,7 +57,18 @@ export function paintItems(ctx:CanvasRenderingContext2D,t:Template,s:Reading|und
     ctx.textBaseline='alphabetic';
     ctx.fillStyle=str(f.color,'#fff');
     ctx.font=(/bold/i.test(str(f.name))?'700 ':'400 ')+num(f.size,26,6,180)+'px Arial, sans-serif';
-    ctx.fillText(text,num(p.x,0),num(p.y,0)+ctx.measureText(text).fontBoundingBoxAscent);
+    const x=num(p.x,0);
+    const y=num(p.y,0)+ctx.measureText(text).fontBoundingBoxAscent;
+    const widthScale=num(f.width_scale,1,0.25,2);
+    if(widthScale===1){
+      ctx.fillText(text,x,y);
+    }else{
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(widthScale,1);
+      ctx.fillText(text,0,0);
+      ctx.restore();
+    }
   };
   for(const item of t.items){
     if(item.type==='text'){

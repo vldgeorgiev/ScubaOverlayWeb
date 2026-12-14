@@ -1,0 +1,38 @@
+template_name: Halcyon Symbios · OC
+width: 800
+height: 536
+background_image: templates/halcyon-symbios.png
+chroma_color: "#00ff00"
+default_label_font: {name: Arial, size: 29, width_scale: 0.76, color: "#5694ff"}
+default_data_font: {name: Arial, size: 65, width_scale: 0.72, color: "#f5f8fc"}
+
+items:
+  - type: data
+    field: depth
+    label: "DEPTH"
+    label_position: {x: 112, y: 155}
+    data_position: {x: 112, y: 177}
+    unit: "m"
+    precision: 1
+  - type: data
+    field: time
+    label: "TIME"
+    label_position: {x: 390, y: 155}
+    data_position: {x: 390, y: 177}
+  - type: data
+    field: pressure[0]
+    label: ""
+    label_position: {x: 112, y: 291}
+    data_position: {x: 112, y: 314}
+    precision: 0
+    unit: "bar"
+  - type: data
+    field: ndl
+    label: "NDL"
+    label_position: {x: 390, y: 291}
+    data_position: {x: 390, y: 314}
+    precision: 0
+  - type: data
+    compute: "{fractionO2:02%}/{fractionHe:02%}"
+    data_position: {x: 112, y: 283}
+    data_font: {size: 26, color: "#f5f8fc"}

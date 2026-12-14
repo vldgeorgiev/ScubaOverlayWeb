@@ -1,9 +1,10 @@
 import './style.css';
-import {builtins,loadPerdixBackground} from './builtins';
+import {builtins,loadBuiltinBackgrounds} from './builtins';
 import {CanvasSource, Mp4OutputFormat, Output, StreamTarget} from 'mediabunny';
 import {at,diveClock,parseLog,type Reading} from './log';
 import {graphStyle,importTemplate,paintGraphDetails,paintItems,type Template} from './template';
 
+import {readCustomTemplate,readPreferences,saveCustomTemplate,savePreferences} from './preferences';
 import {clipSegment,hourOffset} from './camera';
 
 const input = (id:string) => document.querySelector<HTMLInputElement>('#'+id)!;
@@ -19,7 +20,16 @@ const progress = element('progress') as HTMLProgressElement;
 let samples:Reading[]=[];
 let custom:Template|undefined;
 const templateMenu=select('template');
-for(const [id,template] of builtins) templateMenu.add(new Option(template.name,id));
+function addTemplateOption(name:string,id:string) {
+  const following=Array.from(templateMenu.options).find(option=>option.text.localeCompare(name)>0);
+  templateMenu.add(new Option(name,id),following??null);
+}
+for(const [id,template] of builtins) addTemplateOption(template.name,id);
+const preferences=readPreferences();
+const validFps=(fps:number)=>Number.isInteger(fps)&&fps>=1&&fps<=30;
+templateMenu.value=preferences.template&&builtins.has(preferences.template)?preferences.template:'perdix-oc';
+if(typeof preferences.filename==='string') input('outputName').value=preferences.filename;
+if(preferences.fps!==undefined&&validFps(preferences.fps)) input('fps').value=String(preferences.fps);
 const selectedTemplate=()=>templateMenu.value==='custom'?custom:builtins.get(templateMenu.value);
 const imagePending=()=>Boolean(selectedTemplate()?.background&&!selectedTemplate()?.image);
 let clip:{duration:number;creationTime?:Date;fromFile:boolean}|undefined;
@@ -228,12 +238,18 @@ bindFileDrop('log','fileStatus',/\.(ssrf|xml)$/i,'SSRF or XML',file=>{
   if(file) void load(()=>file.arrayBuffer(),file.name);
 });
 button('demo').onclick=()=>void load(async()=>{
-  const response=await fetch(import.meta.env.BASE_URL+'dive426.ssrf');
+  const response=await fetch(import.meta.env.BASE_URL+'sample-dive.ssrf');
   if(!response.ok) throw Error('Could not load the sample dive.');
   return response.arrayBuffer();
-},'dive426.ssrf');
+},'sample-dive.ssrf');
 select('units').onchange=preview;
-templateMenu.onchange=()=>{preview();controls();};
+let templateChanged=false;
+templateMenu.onchange=()=>{
+  templateChanged=true;
+  savePreferences({template:templateMenu.value});
+  preview();
+  controls();
+};
 seek.oninput=preview;
 input('start').oninput=()=>{syncDuration();preview();};
 input('end').oninput=()=>{syncDuration();preview();};
@@ -244,7 +260,14 @@ input('duration').oninput=()=>{
 };
 select('dateFormat').onchange=applyDiveClock;
 input('dateCustom').oninput=applyDiveClock;
-input('outputName').oninput=()=>{if(!save.hidden) save.download=outputName()+'.mp4';};
+input('outputName').oninput=()=>{
+  savePreferences({filename:input('outputName').value});
+  if(!save.hidden) save.download=outputName()+'.mp4';
+};
+input('fps').oninput=()=>{
+  const fps=input('fps').valueAsNumber;
+  if(validFps(fps)) savePreferences({fps});
+};
 bindFileDrop('clip','clipStatus',/\.(mp4|mov)$/i,'MP4 or MOV',async file=>{
   const token=++clipRequest;
   const message=element('clipStatus');
@@ -288,20 +311,32 @@ button('match').onclick=()=>{
   message.textContent=(hours?'Detected a '+(hours>0?'+':'−')+Math.abs(hours)+' h camera clock offset. ':'')+(segment.clipped?'Applied the part of the clip that overlaps the dive.':'Applied clip segment. Adjust the start or end if needed.');
   preview();
 };
+function setCustomTemplate(template:Template,selected:boolean){
+  custom?.image?.close();
+  custom=template;
+  templateMenu.querySelector('[value=custom]')?.remove();
+  addTemplateOption(template.name,'custom');
+  if(selected) templateMenu.value='custom';
+  preview();
+  controls();
+}
+
 input('yaml').onchange=async()=>{
   const files=Array.from(input('yaml').files??[]);
   const file=files.find(candidate=>/\.ya?ml$/i.test(candidate.name));
   if(!file) return;
   try{
     const template=await importTemplate(file,files);
-    custom?.image?.close();
-    custom=template;
-    const menu=select('template');
-    menu.querySelector('[value=custom]')?.remove();
-    menu.add(new Option(template.name,'custom',true,true));
-    element('templateStatus').textContent='Loaded '+template.name;
-    preview();
-    controls();
+    templateChanged=true;
+    setCustomTemplate(template,true);
+    const background=files.find(asset=>asset.name===template.background);
+    try{
+      await saveCustomTemplate(file,background?[background]:[]);
+      if(custom===template&&templateMenu.value==='custom') savePreferences({template:'custom'});
+      element('templateStatus').textContent='Loaded '+template.name;
+    }catch{
+      element('templateStatus').textContent='Loaded '+template.name+'. Browser storage could not save it for next time.';
+    }
   }catch(error){element('templateStatus').textContent=errorText(error);}
   finally{input('yaml').value='';}
 };
@@ -322,7 +357,7 @@ button('export').onclick=async()=>{
     return;
   }
   const fps=input('fps').valueAsNumber;
-  if(!Number.isInteger(fps)||fps<1||fps>30){
+  if(!validFps(fps)){
     status.textContent='Choose a whole frame rate from 1 to 30 fps.';
     return;
   }
@@ -388,8 +423,13 @@ button('export').onclick=async()=>{
 };
 preview();
 controls();
-void loadPerdixBackground().then(()=>{
-  element('templateStatus').textContent='';
+void readCustomTemplate().then(async files=>{
+  if(!files) return;
+  const template=await importTemplate(files.file,files.assets);
+  if(custom){template.image?.close();return;}
+  setCustomTemplate(template,!templateChanged&&preferences.template==='custom');
+}).catch(()=>{/* Keep the default selection if the saved template cannot be read. */});
+void loadBuiltinBackgrounds(()=>{
   preview();
   controls();
 }).catch(error=>{element('templateStatus').textContent=errorText(error);});

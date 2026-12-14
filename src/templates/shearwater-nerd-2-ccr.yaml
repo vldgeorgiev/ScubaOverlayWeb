@@ -1,0 +1,68 @@
+template_name: Shearwater NERD · CCR
+width: 640
+height: 640
+background_image: templates/shearwater-nerd-eyepiece.png
+chroma_color: "#00ff00"
+default_label_font: {name: Arial, size: 31, width_scale: 0.57, color: "#81caff"}
+default_data_font: {name: Arial, size: 76, width_scale: 0.49, color: "#f5f8fc"}
+
+items:
+  - type: data
+    field: depth
+    label: "DEPTH"
+    label_position: {x: 131, y: 151}
+    data_position: {x: 131, y: 179}
+    precision: 1
+  - type: data
+    field: time
+    label: "TIME"
+    label_position: {x: 237, y: 151}
+    data_position: {x: 237, y: 179}
+  - type: data
+    field: stop_depth
+    label: "STOP"
+    label_position: {x: 341, y: 151}
+    data_position: {x: 341, y: 179}
+    precision: 0
+  - type: data
+    field: stop_time
+    label: "TIME"
+    label_position: {x: 451, y: 151}
+    data_position: {x: 451, y: 179}
+    precision: 0
+  - type: data
+    field: ppo2_sensors[0]
+    data_position: {x: 139, y: 255}
+    data_font: {size: 90, width_scale: 0.51, color: "#a9e3ce"}
+    precision: 2
+  - type: data
+    field: ppo2_sensors[1]
+    data_position: {x: 264, y: 255}
+    data_font: {size: 90, width_scale: 0.51, color: "#a9e3ce"}
+    precision: 2
+  - type: data
+    field: ppo2_sensors[2]
+    data_position: {x: 389, y: 255}
+    data_font: {size: 90, width_scale: 0.51, color: "#a9e3ce"}
+    precision: 2
+  - type: text
+    text: "CC"
+    position: {x: 145, y: 381}
+    font: {name: Arial, size: 76, width_scale: 0.49, color: "#f5f8fc"}
+  - type: data
+    compute: "{fractionO2:02%}/{fractionHe:02%}"
+    label: "O2/HE"
+    label_position: {x: 223, y: 351}
+    data_position: {x: 223, y: 381}
+  - type: data
+    field: ndl
+    label: "NDL"
+    label_position: {x: 354, y: 351}
+    data_position: {x: 354, y: 381}
+    precision: 0
+  - type: data
+    field: tts
+    label: "TTS"
+    label_position: {x: 448, y: 351}
+    data_position: {x: 448, y: 381}
+    precision: 0

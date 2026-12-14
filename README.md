@@ -17,11 +17,15 @@ Turn a dive-computer log into a video overlay for your dive footage. Choose a Pe
 ## Features
 
 - **Dive log import.** Drag in a single Subsurface dive (`.ssrf`) or a metric Shearwater XML export. Try the bundled sample dive without supplying a file.
-- **Instrument panels.** Choose Perdix AI Open Circuit or Closed Circuit. Display depth, time, temperature, tank pressure or PPO₂, and decompression readings where the log supplies them.
+- **Instrument panels.** Choose **Shearwater Perdix AI · OC**, **Shearwater Perdix AI · CCR**, **Shearwater NERD · CCR**, or **Halcyon Symbios · OC**. Display depth, time, temperature, tank pressure or PPO₂, and decompression readings where the log supplies them.
 - **Depth profiles.** Choose Simple or Full. Scrub the dive and see the current position. The Full layout adds a grid, gas-change markers, and logged stop-depth shading.
 - **Overlay export.** Save a PNG or export a full dive or selected segment as an H.264 MP4. Choose metric or imperial display units and an export rate from 1 to 30 fps.
 - **Camera matching.** Drag in an MP4 or MOV to suggest a dive segment from its recording timestamp, with an editable clock correction.
 - **Custom layouts.** Import your own YAML and optional background image alongside the built-in templates.
+
+The Symbios OC layout uses the handset background and highlights depth, dive time, tank pressure, and NDL, with gas mix below. [Halcyon handset photos](https://www.halcyon.net/products/symbios-computer) · [Halcyon handset manual](https://symbios.halcyon.net/files/Halcyon_Symbios_Handset_Manual-RevOct25.pdf)
+
+The NERD CCR overlay uses a circular eyepiece with depth, dive time, three logged PPO₂ sensors, gas mix, and decompression readings. [Shearwater NERD 2 manual and support](https://shearwater.com/pages/nerd-2-support)
 
 ## Run locally
 
@@ -36,10 +40,10 @@ Open [localhost:5173](http://localhost:5173/) in desktop Chrome. For a phone on 
 
 ## Make an overlay
 
-1. Select **Load sample dive** to try the bundled `dive426.ssrf`, or drop your own file in **Dive log**. You can also use the file picker.
+1. Select **Load sample dive** to try the bundled `sample-dive.ssrf`, or drop your own file in **Dive log**. You can also use the file picker.
 2. Choose a **Template** and scrub the timeline to check the readings and layout.
 3. For a section of the dive, enter **Start** and **End** in seconds from dive start or set **Start** and **Duration**. The overlay displays elapsed dive time even when the exported clip begins partway through the dive.
-4. Open **Export settings** to change the filename or frame rate. The default is **5 fps**, and the range is **1–30 fps**.
+4. Open **Export settings** to change the filename or frame rate. The default is **5 fps**, and the range is **1–30 fps**. The browser remembers the template, filename, and frame rate on this device.
 5. Select **Export MP4**, then **Save MP4** when it finishes. Use **Save PNG** to capture the preview at the current position.
 
 Import the exported overlay above the camera footage in your video editor. Position and scale it, then use a chroma key effect for templates with a green background. Export a short segment first if you are checking how an editor handles the frame rate or keying.

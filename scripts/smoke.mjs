@@ -57,18 +57,22 @@ try {
     autoDots:{clock:'2025-11-17T11:18:46',raw:'17.11.2025 11:18:46'},ambiguous:{clock:'',raw:'4/6/2024 10:00:00'},
     override:{clock:'2024-06-04T10:00:00',raw:'4/6/2024 10:00:00'},hours:[0,3,-2,undefined],
   });
+  assert.deepEqual(await page.locator('#template option').evaluateAll(options=>options.map(option=>option.value)),[
+    'profile-full','profile-simple','symbios-oc','nerd-2-ccr','perdix-cc','perdix-oc',
+  ]);
+  assert.equal(await page.locator('#template').inputValue(),'perdix-oc');
   assert.equal(await page.locator('#fps').inputValue(),'5');
   assert.equal(await page.locator('#fps').getAttribute('max'),'30');
   assert.equal(await page.locator('#png').isDisabled(),true);
   await page.locator('#demo').click();
-  await page.getByText('dive426.ssrf · 74:06').waitFor();
+  await page.getByText('sample-dive.ssrf · 74:06').waitFor();
   await page.waitForFunction(()=>!document.querySelector('#export').disabled);
   await page.locator('#exportSettings').evaluate(details=>{details.open=true;});
   await page.locator('#fps').fill('31');
   await page.locator('#export').click();
   await page.getByText('Choose a whole frame rate from 1 to 30 fps.').waitFor();
   await page.locator('#fps').fill('5');
-  const bytes=[...await readFile('public/dive426.ssrf')];
+  const bytes=[...await readFile('public/sample-dive.ssrf')];
   await dropFile(page,'#logDrop','wrong.mp4',[]);
   await page.getByText('Drop one SSRF or XML file.').waitFor();
   await dropFile(page,'#logDrop','dropped.ssrf',bytes);
@@ -95,6 +99,8 @@ try {
   assert(size<=await page.evaluate(()=>innerWidth));
   for(const [id,name,w,h] of [
     ['perdix-oc','perdix-ai-oc-tech',750,600],['perdix-cc','perdix-ai-cc-tech',750,600],
+    ['symbios-oc','halcyon-symbios-oc',800,536],
+    ['nerd-2-ccr','shearwater-nerd-2-ccr',640,640],
     ['profile-simple','profile-simple',800,300],['profile-full','profile-full',800,300],
   ]){
     await page.locator('#template').selectOption(id);
@@ -110,6 +116,7 @@ try {
     }
     await page.locator('#end').fill('3');
     assert.equal(await page.locator('#duration').inputValue(),'3');
+    await page.waitForFunction(()=>!document.querySelector('#export').disabled);
     await page.locator('#export').click();
     await page.getByText('Ready to save').waitFor();
   }
@@ -190,7 +197,7 @@ try {
   await page.locator('#dateCustom').fill('%m/%d/%Y %H:%M:%S');
   assert.equal(await page.locator('#diveClock').inputValue(),'2024-04-06T10:00');
   await page.locator('#demo').click();
-  await page.getByText('dive426.ssrf · 74:06').waitFor();
+  await page.getByText('sample-dive.ssrf · 74:06').waitFor();
   assert.equal(await page.locator('#dateFormatField').isVisible(),false);
   if(process.env.SCUBA_LONG_LOG){
     await page.locator('#fps').fill('1');
@@ -212,7 +219,20 @@ try {
     execFileSync('ffmpeg',['-v','error','-xerror','-sseof','-5','-i',path,'-f','null','-']);
     console.log('90-minute H.264 export verified with 5,400 frames and a decodable tail.');
   }
-  console.log('Sample readings, date formats, four templates, segment exports, and custom import passed.');
+  await page.locator('#exportSettings').evaluate(details=>{details.open=true;});
+  await page.locator('#outputName').fill('My dive overlay');
+  await page.locator('#fps').fill('12');
+  await page.locator('#template').selectOption('symbios-oc');
+  await page.reload();
+  assert.equal(await page.locator('#template').inputValue(),'symbios-oc');
+  assert.equal(await page.locator('#outputName').inputValue(),'My dive overlay');
+  assert.equal(await page.locator('#fps').inputValue(),'12');
+  await page.locator('#template').selectOption('custom');
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#template').value==='custom');
+  assert.equal(await page.locator('canvas').getAttribute('width'),'200');
+  assert.equal(await page.locator('#export').isDisabled(),true);
+  console.log('Sample readings, date formats, six templates, segment exports, and custom import passed.');
 } finally {
   await browser?.close();
   server.kill();
