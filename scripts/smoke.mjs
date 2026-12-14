@@ -1,0 +1,219 @@
+import assert from 'node:assert/strict';
+import {execFileSync,spawn} from 'node:child_process';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {chromium,devices} from 'playwright-core';
+
+const port=process.env.SCUBA_TEST_PORT ?? '5181';
+const url='http://localhost:'+port;
+const artifacts='.local/parity/web';
+await mkdir(artifacts,{recursive:true});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--port',port,'--strictPort','--bypass-lock'],{stdio:'inherit'});
+async function dropFile(page,target,name,bytes) {
+  const data=await page.evaluateHandle(({name,bytes})=>{
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([Uint8Array.from(bytes)],name));
+    return transfer;
+  },{name,bytes:[...bytes]});
+  try{
+    await page.locator(target).dispatchEvent('dragover',{dataTransfer:data});
+    await page.locator(target).dispatchEvent('drop',{dataTransfer:data});
+  }finally{await data.dispose();}
+}
+let browser;
+try {
+  let ready=false;
+  for(let attempt=0;attempt<80&&!ready;attempt++){
+    if(server.exitCode!==null) throw Error('Vite exited before startup.');
+    try{ready=(await fetch(url)).ok;}catch{}
+    if(!ready) await new Promise(resolve=>setTimeout(resolve,200));
+  }
+  assert(ready,'Vite should be ready');
+  browser=await chromium.launch({channel:process.env.SCUBA_CHROME_CHANNEL ?? 'chrome'});
+  const page=await browser.newPage({...devices['Pixel 7'],timezoneId:'UTC',acceptDownloads:true});
+  page.setDefaultTimeout(15000);
+  await page.goto(url);
+  const clocks=await page.evaluate(async()=>{
+    const {diveClock,parseClock}=await import('/src/log.ts');
+    const {hourOffset}=await import('/src/camera.ts');
+    const xml=date=>new TextEncoder().encode('<dive><diveLog><startDate>'+date+'</startDate></diveLog></dive>').buffer;
+    return {
+      us:parseClock('8/15/2024 4:57:48 PM','%m/%d/%Y %I:%M:%S %p'),
+      noon:parseClock('8/15/2024 12:05:00 AM','%m/%d/%Y %I:%M:%S %p'),
+      german:parseClock('17.11.2025 11:18:46','%d.%m.%Y %H:%M:%S'),
+      named:parseClock('03 Feb 24 07:08:09','%d %b %y %H:%M:%S'),
+      invalid:parseClock('31/02/2024 10:00:00','%d/%m/%Y %H:%M:%S'),
+      mismatch:parseClock('2024-02-01 10:00:00','%d/%m/%Y %H:%M:%S'),
+      autoUs:diveClock(xml('8/15/2024 4:57:48 PM')),
+      autoEu:diveClock(xml('17/11/2025 11:18:46')),
+      autoDots:diveClock(xml('17.11.2025 11:18:46')),
+      ambiguous:diveClock(xml('4/6/2024 10:00:00')),
+      override:diveClock(xml('4/6/2024 10:00:00'),'%d/%m/%Y %H:%M:%S'),
+      hours:[hourOffset(0,0,0,100),hourOffset(0,-3*3600e3+50e3,0,100),hourOffset(0,2*3600e3,0,100),hourOffset(0,11*3600e3,0,100)],
+    };
+  });
+  assert.deepEqual(clocks,{
+    us:'2024-08-15T16:57:48',noon:'2024-08-15T00:05:00',german:'2025-11-17T11:18:46',named:'2024-02-03T07:08:09',invalid:'',mismatch:'',
+    autoUs:{clock:'2024-08-15T16:57:48',raw:'8/15/2024 4:57:48 PM'},autoEu:{clock:'2025-11-17T11:18:46',raw:'17/11/2025 11:18:46'},
+    autoDots:{clock:'2025-11-17T11:18:46',raw:'17.11.2025 11:18:46'},ambiguous:{clock:'',raw:'4/6/2024 10:00:00'},
+    override:{clock:'2024-06-04T10:00:00',raw:'4/6/2024 10:00:00'},hours:[0,3,-2,undefined],
+  });
+  assert.equal(await page.locator('#fps').inputValue(),'5');
+  assert.equal(await page.locator('#fps').getAttribute('max'),'30');
+  assert.equal(await page.locator('#png').isDisabled(),true);
+  await page.locator('#demo').click();
+  await page.getByText('dive426.ssrf · 74:06').waitFor();
+  await page.waitForFunction(()=>!document.querySelector('#export').disabled);
+  await page.locator('#exportSettings').evaluate(details=>{details.open=true;});
+  await page.locator('#fps').fill('31');
+  await page.locator('#export').click();
+  await page.getByText('Choose a whole frame rate from 1 to 30 fps.').waitFor();
+  await page.locator('#fps').fill('5');
+  const bytes=[...await readFile('public/dive426.ssrf')];
+  await dropFile(page,'#logDrop','wrong.mp4',[]);
+  await page.getByText('Drop one SSRF or XML file.').waitFor();
+  await dropFile(page,'#logDrop','dropped.ssrf',bytes);
+  await page.getByText('dropped.ssrf · 74:06').waitFor();
+  const values=await page.evaluate(async data=>{
+    const {at,parseLog}=await import('/src/log.ts');
+    const samples=parseLog(Uint8Array.from(data).buffer);
+    return [at(samples,0),at(samples,586.99),at(samples,587),at(samples,3248)];
+  },bytes);
+  assert.equal(values[0],undefined);
+  assert.equal(values[1].fractionO2,.46);
+  assert.equal(values[1].fractionHe,undefined);
+  assert.equal(values[2].fractionO2,.15);
+  assert.equal(values[2].fractionHe,.26);
+  assert.equal(values[3].fractionO2,1);
+  assert.equal(await page.locator('#duration').inputValue(),'4446');
+  await page.locator('#start').fill('10');
+  await page.locator('#duration').fill('2.5');
+  assert.equal(await page.locator('#end').inputValue(),'12.5');
+  await page.locator('#start').fill('0');
+  assert.equal(await page.locator('#duration').inputValue(),'12.5');
+  await page.locator('#exportSettings').evaluate(details=>{details.open=true;});
+  const size=await page.evaluate(()=>document.documentElement.scrollWidth);
+  assert(size<=await page.evaluate(()=>innerWidth));
+  for(const [id,name,w,h] of [
+    ['perdix-oc','perdix-ai-oc-tech',750,600],['perdix-cc','perdix-ai-cc-tech',750,600],
+    ['profile-simple','profile-simple',800,300],['profile-full','profile-full',800,300],
+  ]){
+    await page.locator('#template').selectOption(id);
+    assert.deepEqual(await page.locator('canvas').evaluate(c=>[c.width,c.height]),[w,h]);
+    for(const time of [60,587,2400,4000]){
+      const png=await page.locator('canvas').evaluate((canvas,t)=>{
+        const seek=document.querySelector('#seek');
+        seek.value=t;
+        seek.dispatchEvent(new Event('input'));
+        return canvas.toDataURL();
+      },String(time));
+      await writeFile(artifacts+'/'+name+'-'+time+'.png',Buffer.from(png.split(',')[1],'base64'));
+    }
+    await page.locator('#end').fill('3');
+    assert.equal(await page.locator('#duration').inputValue(),'3');
+    await page.locator('#export').click();
+    await page.getByText('Ready to save').waitFor();
+  }
+  await page.getByText('Import a custom template').click();
+  await page.locator('#yaml').setInputFiles({
+    name:'test.yml',mimeType:'text/yaml',
+    buffer:Buffer.from('width: 200\nheight: 100\nitems:\n  - type: text\n    text: Test'),
+  });
+  await page.getByText('Loaded test.yml').waitFor();
+  assert.equal(await page.locator('#template').inputValue(),'custom');
+  await page.locator('#template').selectOption('profile-full');
+  if(process.env.SCUBA_MEDIA_TEST==='1'){
+    const clip=artifacts+'/camera.mp4';
+    execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','color=size=160x90:rate=5','-t','4.4','-metadata','creation_time=2026-01-02T12:20:00Z','-c:v','libx264',clip]);
+    await page.getByText('Match a camera clip').click();
+    await page.locator('#diveClock').fill('2026-01-02T12:00');
+    await dropFile(page,'#clipDrop','camera.mp4',await readFile(clip));
+    await page.getByText(/Recorded/).waitFor();
+    await page.locator('#clipOffset').fill('0.25');
+    await page.locator('#match').click();
+    assert.equal(await page.locator('#start').inputValue(),'1200.25');
+    assert.equal(await page.locator('#end').inputValue(),'1204.65');
+    await page.locator('#export').click();
+    await page.getByText('Ready to save').waitFor();
+    const download=page.waitForEvent('download');
+    await page.locator('#save').click();
+    const path=artifacts+'/matched.mp4';
+    const matched=await download;
+    assert.equal(matched.suggestedFilename(),'scuba-overlay.mp4');
+    await matched.saveAs(path);
+    const duration=execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',path],{encoding:'utf8'});
+    assert.equal(Number(duration),4.4);
+    const probe=file=>{
+      const {streams:[video],format}=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-count_frames','-show_entries','stream=codec_name,nb_frames,nb_read_frames,avg_frame_rate,r_frame_rate:format=duration','-of','json',file],{encoding:'utf8'}));
+      return {codec:video.codec_name,frames:Number(video.nb_frames),decoded:Number(video.nb_read_frames),avg:video.avg_frame_rate,rate:video.r_frame_rate,duration:Number(format.duration)};
+    };
+    assert.deepEqual(probe(path),{codec:'h264',frames:22,decoded:22,avg:'5/1',rate:'5/1',duration:4.4});
+    for(const [fps,length,name,expected] of [
+      ['10','4.45','fractional 10fps',{codec:'h264',frames:45,decoded:45,avg:'900/89',rate:'10/1',duration:4.45}],
+      ['30','4.4','matched: 30fps?',{codec:'h264',frames:132,decoded:132,avg:'30/1',rate:'30/1',duration:4.4}],
+    ]){
+      await page.locator('#fps').fill(fps);
+      await page.locator('#outputName').fill(name);
+      await page.locator('#duration').fill(length);
+      await page.locator('#export').click();
+      await page.getByText('Ready to save · ').filter({hasText:fps+' fps'}).waitFor();
+      const file=page.waitForEvent('download');
+      await page.locator('#save').click();
+      const video=await file;
+      const saved=artifacts+'/'+fps+'fps.mp4';
+      assert.equal(video.suggestedFilename(),name.replace(/[:?]+/g,'-')+'.mp4');
+      await video.saveAs(saved);
+      assert.deepEqual(probe(saved),expected);
+      console.log(fps+' fps export:',JSON.stringify(probe(saved)));
+    }
+    await page.locator('#fps').fill('1');
+    await page.locator('#outputName').fill('scuba-overlay');
+    await page.locator('#diveClock').fill('2026-01-02T15:00');
+    await page.locator('#clipOffset').fill('0.25');
+    await page.locator('#match').click();
+    assert.equal(await page.locator('#clipOffset').inputValue(),'10800.25');
+    assert.equal(await page.locator('#start').inputValue(),'1200.25');
+    assert.equal(await page.locator('#duration').inputValue(),'4.4');
+    await page.getByText('Detected a +3 h camera clock offset').waitFor();
+  }
+  await page.locator('#log').setInputFiles({
+    name:'shearwater.xml',mimeType:'text/xml',
+    buffer:Buffer.from('<dive><diveLog><startDate>4/6/2024 10:00:00</startDate><diveLogRecords><diveLogRecord><currentTime>0</currentTime><currentDepth>0</currentDepth></diveLogRecord><diveLogRecord><currentTime>60000</currentTime><currentDepth>10</currentDepth></diveLogRecord></diveLogRecords></diveLog></dive>'),
+  });
+  await page.getByText('shearwater.xml · 1:01').waitFor();
+  await page.locator('#cameraMatch').evaluate(details=>{details.open=true;});
+  assert.equal(await page.locator('#dateFormatField').isVisible(),true);
+  assert.equal(await page.locator('#diveClock').inputValue(),'');
+  await page.getByText('Could not read the dive start').waitFor();
+  await page.locator('#dateFormat').selectOption('%d/%m/%Y %H:%M:%S');
+  assert.equal(await page.locator('#diveClock').inputValue(),'2024-06-04T10:00');
+  await page.locator('#dateFormat').selectOption('custom');
+  await page.locator('#dateCustom').fill('%m/%d/%Y %H:%M:%S');
+  assert.equal(await page.locator('#diveClock').inputValue(),'2024-04-06T10:00');
+  await page.locator('#demo').click();
+  await page.getByText('dive426.ssrf · 74:06').waitFor();
+  assert.equal(await page.locator('#dateFormatField').isVisible(),false);
+  if(process.env.SCUBA_LONG_LOG){
+    await page.locator('#fps').fill('1');
+    await page.locator('#log').setInputFiles(process.env.SCUBA_LONG_LOG);
+    await page.waitForFunction(()=>Number(document.querySelector('#end').value)>=5400);
+    await page.locator('#template').selectOption('perdix-oc');
+    await page.locator('#end').fill('5400');
+    await page.locator('#export').click();
+    await page.getByText('Ready to save').waitFor({timeout:180000});
+    const download=page.waitForEvent('download');
+    await page.locator('#save').click();
+    const path=artifacts+'/long.mp4';
+    await (await download).saveAs(path);
+    const metadata=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=codec_name,duration,nb_frames','-of','json',path],{encoding:'utf8'}));
+    const [video]=metadata.streams;
+    assert.equal(video.codec_name,'h264');
+    assert.equal(Number(video.duration),5400);
+    assert.equal(Number(video.nb_frames),5400);
+    execFileSync('ffmpeg',['-v','error','-xerror','-sseof','-5','-i',path,'-f','null','-']);
+    console.log('90-minute H.264 export verified with 5,400 frames and a decodable tail.');
+  }
+  console.log('Sample readings, date formats, four templates, segment exports, and custom import passed.');
+} finally {
+  await browser?.close();
+  server.kill();
+}

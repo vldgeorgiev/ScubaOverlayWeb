@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ScubaOverlay Web</title>
+  </head>
+
+  <body>
+    <main>
+      <header>
+        <span>SCUBAOVERLAY</span>
+        <h1>Dive overlay studio</h1>
+        <p>Turn a dive log into an overlay for your footage.</p>
+      </header>
+
+      <div class="studio">
+        <section class="preview">
+          <canvas width="750" height="600" aria-label="Dive overlay preview"></canvas>
+          <div class="timeline">
+            <label for="seek">
+              Dive time
+            </label>
+            <output id="time"></output>
+            <input id="seek" type="range" min="0" value="0" disabled>
+          </div>
+        </section>
+
+        <section class="controls">
+          <div>
+            <h2>Dive log</h2>
+            <label class="file-drop" id="logDrop">
+              <span>Drop a dive log here or choose a file</span>
+              <input id="log" type="file" accept=".ssrf,.xml">
+            </label>
+            <button id="demo">Load sample dive</button>
+            <p id="fileStatus" role="status">Choose a Subsurface or Shearwater XML file.</p>
+          </div>
+          <div>
+            <h2>Overlay</h2>
+            <label>
+              Template
+              <select id="template">
+              </select>
+            </label>
+            <details id="customTemplate">
+              <summary>Import a custom template</summary>
+              <label>
+                YAML and background image
+                <input id="yaml" type="file" multiple accept=".yaml,.yml,image/*">
+              </label>
+            </details>
+            <p id="templateStatus" role="status"></p>
+            <label>
+              Units
+              <select id="units">
+                <option value="metric">Metric</option>
+                <option value="imperial">Imperial</option>
+              </select>
+            </label>
+          </div>
+          <div>
+            <h2>Export segment</h2>
+            <details id="cameraMatch">
+              <summary>Match a camera clip</summary>
+              <label class="file-drop" id="clipDrop">
+                <span>Drop a camera clip here or choose a file</span>
+                <input id="clip" type="file" accept=".mov,.mp4,video/quicktime,video/mp4">
+              </label>
+              <div id="dateFormatField" hidden>
+                <label>
+                  Shearwater date format
+                  <select id="dateFormat">
+                    <option value="">Automatic</option>
+                    <option value="%m/%d/%Y %I:%M:%S %p">US · 8/15/2024 4:57:48 PM</option>
+                    <option value="%d/%m/%Y %H:%M:%S">Day first · 15/8/2024 16:57:48</option>
+                    <option value="%d.%m.%Y %H:%M:%S">German · 15.8.2024 16:57:48</option>
+                    <option value="custom">Custom pattern</option>
+                  </select>
+                </label>
+                <label id="dateCustomField" hidden>
+                  Pattern (strptime)
+                  <input id="dateCustom" type="text" spellcheck="false" autocapitalize="off" placeholder="%d/%m/%Y %H:%M:%S">
+                </label>
+              </div>
+              <label>
+                Dive start (local time)
+                <input id="diveClock" type="datetime-local" step="1">
+              </label>
+              <label>
+                Camera clock correction (seconds)
+                <input id="clipOffset" type="number" step="0.001" value="0">
+              </label>
+              <button id="match" disabled>Use matching segment</button>
+              <p id="clipStatus" role="status"></p>
+            </details>
+            <div class="pair">
+              <label>
+                Start (seconds)
+                <input id="start" type="number" step="0.001" min="0" value="0">
+              </label>
+              <label>
+                End (seconds)
+                <input id="end" type="number" step="0.001" min="1" value="1">
+              </label>
+              <label>
+                Duration (seconds)
+                <input id="duration" type="number" step="0.001" min="0.001" value="1">
+              </label>
+            </div>
+            <details id="exportSettings">
+              <summary>Export settings</summary>
+              <label>
+                Frame rate (fps)
+                <input id="fps" type="number" inputmode="numeric" min="1" max="30" step="1" value="5">
+              </label>
+              <p class="hint">Use 10 fps as a goog balance between small size and smooth transition, or 24–30 fps for editors that need a standard rate. Higher rates take longer to export.</p>
+              <label>
+                File name
+                <input id="outputName" type="text" spellcheck="false" autocapitalize="off" value="scuba-overlay">
+              </label>
+            </details>
+            <div class="actions">
+              <button id="export" disabled>Export MP4</button>
+              <button id="png" disabled>Save PNG</button>
+              <button id="cancel" hidden>Cancel</button>
+              <a id="save" hidden>Save MP4</a>
+            </div>
+            <progress id="progress" max="1" value="0" hidden></progress>
+            <p id="status" role="status"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

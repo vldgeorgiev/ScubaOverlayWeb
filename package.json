@@ -1,0 +1,31 @@
+{
+  "name": "scubaoverlayweb",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node scripts/smoke.mjs",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vldgeorgiev/ScubaOverlayWeb.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/vldgeorgiev/ScubaOverlayWeb/issues"
+  },
+  "homepage": "https://github.com/vldgeorgiev/ScubaOverlayWeb#readme",
+  "dependencies": {
+    "mediabunny": "^1.66.7",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}
