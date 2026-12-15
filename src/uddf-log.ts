@@ -1,4 +1,4 @@
-import {localDiveClock,type DiveLog,type Reading} from './log';
+import {gasMix,localDiveClock,type DiveLog,type Reading} from './log';
 
 const children=(element:Element,name:string)=>Array.from(element.children).filter(child=>child.localName===name);
 const child=(element:Element,name:string)=>children(element,name)[0];
@@ -19,7 +19,7 @@ export function parseUddf(root:Element):DiveLog {
   const waypoints=dive?children(dive,'samples').flatMap(section=>children(section,'waypoint')):[];
   if(!waypoints.length) throw Error('No supported depth samples found.');
   const gases=new Map(children(root,'gasdefinitions').flatMap(section=>children(section,'mix')).map(mix=>[
-    mix.getAttribute('id'),{fractionO2:value(mix,'o2'),fractionHe:value(mix,'he')},
+    mix.getAttribute('id'),gasMix(value(mix,'o2'),value(mix,'he')),
   ]));
   const tanks=new Map<string,number>(), sensors=new Map<string,number>();
   const series=(point:Element,tag:string,channels:Map<string,number>,previous:Reading['sensors'])=>{

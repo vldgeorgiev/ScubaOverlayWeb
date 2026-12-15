@@ -2,6 +2,10 @@ import {parseUddf} from './uddf-log';
 
 export type Reading = { time:number; depth?:number; temp?:number; ndl?:number; tts?:number; stop?:number; stop_time?:number; fractionO2?:number; fractionHe?:number; pressures:Array<number|undefined>; sensors:Array<number|undefined> };
 
+export function gasMix(fractionO2?:number,fractionHe?:number) {
+  return {fractionO2,fractionHe:fractionHe??(fractionO2===undefined?undefined:0)};
+}
+
 export type DiveLog={samples:Reading[];clock:string;shearwater?:true};
 
 export async function importDiveLog(bytes:ArrayBuffer,filename:string):Promise<DiveLog> {
@@ -51,8 +55,10 @@ export function parseLog(bytes:ArrayBuffer):Reading[] {
     const cylinder = index !== null ? cylinders[Number(index)] : undefined;
     return {
       time:elapsed(event.getAttribute('time') ?? ''),
-      fractionO2:percent(event.getAttribute('o2') ?? cylinder?.getAttribute('o2') ?? null),
-      fractionHe:percent(event.getAttribute('he') ?? cylinder?.getAttribute('he') ?? null),
+      ...gasMix(
+        percent(event.getAttribute('o2') ?? cylinder?.getAttribute('o2') ?? null),
+        percent(event.getAttribute('he') ?? cylinder?.getAttribute('he') ?? null),
+      ),
     };
   }).filter(event=>Number.isFinite(event.time)).sort((a,b)=>a.time-b.time);
   let latest:Reading = {time:0,pressures:[],sensors:[]};
@@ -70,8 +76,10 @@ export function parseLog(bytes:ArrayBuffer):Reading[] {
     latest = {
       time, depth:number('depth','currentDepth') ?? latest.depth, temp:number('temp','waterTemp') ?? latest.temp,
       ndl:number('ndl','currentNdl') ?? latest.ndl, tts:number('tts','ttsMins') ?? latest.tts,
-      fractionO2:number('unused','fractionO2') ?? latest.fractionO2,
-      fractionHe:number('unused','fractionHe') ?? latest.fractionHe,
+      ...gasMix(
+        number('unused','fractionO2') ?? latest.fractionO2,
+        number('unused','fractionHe') ?? latest.fractionHe,
+      ),
       stop_time:number('stoptime','firstStopTime') ?? latest.stop_time,
       stop:number('stopdepth','firstStopDepth') ?? latest.stop,
       pressures:Array.from({length:4},(_,i)=>ssrf ? number('pressure'+i,'unused') ?? latest.pressures[i] : tankPressure(row,i,latest.pressures[i])),

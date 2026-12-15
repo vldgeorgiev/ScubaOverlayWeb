@@ -84,7 +84,7 @@ try {
   },bytes);
   assert.equal(values[0],undefined);
   assert.equal(values[1].fractionO2,.46);
-  assert.equal(values[1].fractionHe,undefined);
+  assert.equal(values[1].fractionHe,0);
   assert.equal(values[2].fractionO2,.15);
   assert.equal(values[2].fractionHe,.26);
   assert.equal(values[3].fractionO2,1);
@@ -200,13 +200,13 @@ try {
   await page.getByText('sample-dive.ssrf · 74:06').waitFor();
   assert.equal(await page.locator('#dateFormatField').isVisible(),false);
   const uddf = `<u:uddf xmlns:u="http://www.streit.cc/uddf/3.2/">
-    <u:gasdefinitions><u:mix id="trimix"><u:o2>0.18</u:o2><u:he>0.45</u:he></u:mix></u:gasdefinitions>
+    <u:gasdefinitions><u:mix id="trimix"><u:o2>0.18</u:o2><u:he>0.45</u:he></u:mix><u:mix id="nitrox"><u:o2>0.5</u:o2></u:mix></u:gasdefinitions>
     <u:profiledata><u:repetitiongroup><u:dive>
       <u:informationbeforedive><u:datetime>2026-01-02T12:00:00+02:00</u:datetime></u:informationbeforedive>
       <u:samples>
         <u:waypoint><u:depth>14</u:depth><u:divetime>0</u:divetime><u:temperature>285.15</u:temperature><u:switchmix ref="trimix"/><u:tankpressure ref="trimix">18000000</u:tankpressure><u:measuredpo2 ref="left">120000</u:measuredpo2><u:nodecotime>600</u:nodecotime></u:waypoint>
         <u:waypoint><u:depth>8</u:depth><u:divetime>10.5</u:divetime><u:decostop kind="mandatory" decodepth="6" duration="180"/><u:decostop kind="mandatory" decodepth="3" duration="300"/></u:waypoint>
-        <u:waypoint><u:depth>0</u:depth><u:divetime>20</u:divetime><u:nodecotime>900</u:nodecotime></u:waypoint>
+        <u:waypoint><u:depth>0</u:depth><u:divetime>20</u:divetime><u:switchmix ref="nitrox"/><u:nodecotime>900</u:nodecotime></u:waypoint>
       </u:samples>
     </u:dive></u:repetitiongroup></u:profiledata>
   </u:uddf>`;
@@ -220,8 +220,19 @@ try {
   assert.deepEqual(uddfSamples.map(s=>[s.time,s.depth,s.temp,s.ndl,s.stop,s.stop_time,s.tts,s.fractionO2,s.fractionHe,s.pressures[0],s.sensors[0]]),[
     [0,14,12,10,0,0,undefined,.18,.45,180,1.2],
     [10.5,8,12,0,6,3,undefined,.18,.45,180,1.2],
-    [20,0,12,15,0,0,undefined,.18,.45,180,1.2],
+    [20,0,12,15,0,0,undefined,.5,0,180,1.2],
   ]);
+  const shearwaterHelium=await page.evaluate(async ()=>{
+    const {parseLog}=await import('/src/log.ts');
+    const xml=`<diveLog><diveLogRecords>
+      <diveLogRecord><currentTime>0</currentTime><currentDepth>0</currentDepth></diveLogRecord>
+      <diveLogRecord><currentTime>1000</currentTime><fractionO2>0.21</fractionO2></diveLogRecord>
+      <diveLogRecord><currentTime>2000</currentTime><fractionO2>0.18</fractionO2><fractionHe>0.45</fractionHe></diveLogRecord>
+      <diveLogRecord><currentTime>3000</currentTime></diveLogRecord>
+    </diveLogRecords></diveLog>`;
+    return parseLog(new TextEncoder().encode(xml).buffer).map(sample=>sample.fractionHe);
+  });
+  assert.deepEqual(shearwaterHelium,[undefined,0,.45,.45]);
   if(process.env.SCUBA_IMPORT_FIXTURES){
     const fixtureDir=process.env.SCUBA_IMPORT_FIXTURES;
     for(const [file,depth] of [

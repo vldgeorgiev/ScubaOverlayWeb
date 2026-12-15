@@ -1,5 +1,5 @@
 import FitParser from 'fit-file-parser';
-import {localDiveClock,type DiveLog,type Reading} from './log';
+import {gasMix,localDiveClock,type DiveLog,type Reading} from './log';
 
 const timestamp=(value:Date|undefined)=>value?.getTime()??NaN;
 const minutes=(seconds:number|undefined)=>seconds===undefined?undefined:seconds/60;
@@ -25,7 +25,7 @@ export async function parseFitLog(bytes:ArrayBuffer):Promise<DiveLog> {
   const fraction=(percent:number|undefined)=>percent===undefined?undefined:percent/100;
   let state:Reading={
     time:0,pressures:[],sensors:[],
-    fractionO2:fraction(initial?.oxygen_content),fractionHe:fraction(initial?.helium_content),
+    ...gasMix(fraction(initial?.oxygen_content),fraction(initial?.helium_content)),
   };
 
   const changes:Array<{time:number;apply:()=>void}>=[];
@@ -33,7 +33,7 @@ export async function parseFitLog(bytes:ArrayBuffer):Promise<DiveLog> {
     if(event.event!=='dive_gas_switched'||typeof event.data!=='number'||!Number.isFinite(timestamp(event.timestamp))) continue;
     const gas=gases.get(event.data);
     changes.push({time:Math.max(start,timestamp(event.timestamp)),apply:()=>{
-      state={...state,fractionO2:fraction(gas?.oxygen_content),fractionHe:fraction(gas?.helium_content)};
+      state={...state,...gasMix(fraction(gas?.oxygen_content),fraction(gas?.helium_content))};
     }});
   }
   const tanks=new Map<string,number>();
