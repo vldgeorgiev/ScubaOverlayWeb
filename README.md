@@ -85,7 +85,15 @@ Run `npm run build` to generate the static site in `dist/`. For repository instr
 
 ## Embed in another site
 
-The package exports `mount` for Vite-based hosts such as Astro. Call it in a browser script with a dedicated container.
+From the ScubaOverlayWeb checkout, run `npm pack` to create a versioned tarball. Copy it into the host repository and install it there, replacing `VERSION` with the version printed by npm.
+
+```sh
+npm install --save-exact ./vendor/scubaoverlayweb-VERSION.tgz
+```
+
+Keep the tarball and lockfile in the host repository so its builds can install the same package. Pack each new version from the ScubaOverlayWeb checkout.
+
+For Astro or another Vite-based host, add a container such as `<div id="dive-overlay"></div>` and mount the app once from a browser script processed by the host's bundler.
 
 ```ts
 import { mount } from 'scubaoverlayweb';
@@ -94,9 +102,16 @@ const container = document.getElementById('dive-overlay');
 if (container) mount(container, { language: 'bg' });
 ```
 
-The app defaults to English. Set `language` to `bg` for Bulgarian. Set theme variables on the container to match the host, including `--scuba-font`, `--scuba-panel`, `--scuba-text`, `--scuba-accent`, `--scuba-radius`, and `--scuba-gap`. The app imports its templates, images, and sample through Vite. Its styles are scoped to the container.
+The app defaults to English (`en`). Pass `bg` for the Bulgarian interface. The package bundles the templates, images, and sample dive through Vite. Browser-side MP4 export requires a secure context, such as a trusted HTTPS deployment or desktop localhost.
 
-Build a versioned package with `npm pack`. The host can install that tarball and pin it in its own lockfile.
+Set CSS custom properties on the container to match the host theme.
+
+| Use | Properties |
+| --- | --- |
+| Typography | `--scuba-font`, `--scuba-text`, `--scuba-muted` |
+| Surfaces | `--scuba-panel`, `--scuba-input`, `--scuba-button`, `--scuba-color-scheme` |
+| Controls | `--scuba-accent`, `--scuba-accent-ink`, `--scuba-border`, `--scuba-control-border`, `--scuba-drop-border` |
+| Layout | `--scuba-radius`, `--scuba-gap` |
 
 ## Credits
 
