@@ -4,7 +4,7 @@ import sampleUrl from './sample-dive.ssrf?url&no-inline';
 import {translator, type Language} from './language';
 import {builtins,loadBuiltinBackgrounds} from './builtins';
 import {CanvasSource, Mp4OutputFormat, Output, StreamTarget} from 'mediabunny';
-import {at,diveClock,parseLog,type Reading} from './log';
+import {at,diveClock,importDiveLog,type Reading} from './log';
 import {graphStyle,importTemplate,paintGraphDetails,paintItems,type Template} from './template';
 
 import {readCustomTemplate,readPreferences,saveCustomTemplate,savePreferences} from './preferences';
@@ -53,6 +53,7 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
   let clip:{duration:number;creationTime?:Date;fromFile:boolean}|undefined;
   let clipRequest=0;
   let logBytes:ArrayBuffer|undefined;
+  let logRequest=0;
   let busy=false;
   let cancelled=false;
   let outputUrl='';
@@ -191,14 +192,21 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
     for(const id of ['template','units','dateFormat']) select(id).disabled=busy;
   }
   async function load(getBytes:()=>Promise<ArrayBuffer>,name:string){
+    const request=++logRequest;
     try{
       const bytes=await getBytes();
-      samples=parseLog(bytes);
-      logBytes=bytes;
-      const shearwater=diveClock(bytes).raw!==undefined;
+      const dive=await importDiveLog(bytes,name);
+      if(request!==logRequest) return;
+      samples=dive.samples;
+      const shearwater=dive.shearwater===true;
+      logBytes=shearwater?bytes:undefined;
       element('dateFormatField').hidden=!shearwater;
-      if(!shearwater) select('dateFormat').value='';
-      applyDiveClock();
+      if(shearwater) applyDiveClock();
+      else{
+        select('dateFormat').value='';
+        element('dateCustomField').hidden=true;
+        input('diveClock').value=dive.clock;
+      }
       const end=Math.floor(samples.at(-1)!.time)+1;
       seek.max=String(end-1);
       seek.value='0';
@@ -208,7 +216,7 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
       element('fileStatus').textContent=name+' · '+timecode(end);
       preview();
       controls();
-    }catch(error){element('fileStatus').textContent=errorText(error);}
+    }catch(error){if(request===logRequest) element('fileStatus').textContent=errorText(error);}
   }
   function applyDiveClock(){
     if(!logBytes) return;
@@ -252,7 +260,7 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
     });
   }
 
-  bindFileDrop('log','fileStatus',/\.(ssrf|xml)$/i,'SSRF or XML',file=>{
+  bindFileDrop('log','fileStatus',/\.(ssrf|xml|fit|uddf)$/i,'SSRF, XML, FIT, or UDDF',file=>{
     if(file) void load(()=>file.arrayBuffer(),file.name);
   });
   button('demo').onclick=()=>void load(async()=>{

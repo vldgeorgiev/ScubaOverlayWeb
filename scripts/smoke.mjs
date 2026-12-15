@@ -74,7 +74,7 @@ try {
   await page.locator('#fps').fill('5');
   const bytes=[...await readFile('src/sample-dive.ssrf')];
   await dropFile(page,'#logDrop','wrong.mp4',[]);
-  await page.getByText('Drop one SSRF or XML file.').waitFor();
+  await page.getByText('Drop one SSRF, XML, FIT, or UDDF file.').waitFor();
   await dropFile(page,'#logDrop','dropped.ssrf',bytes);
   await page.getByText('dropped.ssrf · 74:06').waitFor();
   const values=await page.evaluate(async data=>{
@@ -199,6 +199,60 @@ try {
   await page.locator('#demo').click();
   await page.getByText('sample-dive.ssrf · 74:06').waitFor();
   assert.equal(await page.locator('#dateFormatField').isVisible(),false);
+  const uddf = `<u:uddf xmlns:u="http://www.streit.cc/uddf/3.2/">
+    <u:gasdefinitions><u:mix id="trimix"><u:o2>0.18</u:o2><u:he>0.45</u:he></u:mix></u:gasdefinitions>
+    <u:profiledata><u:repetitiongroup><u:dive>
+      <u:informationbeforedive><u:datetime>2026-01-02T12:00:00+02:00</u:datetime></u:informationbeforedive>
+      <u:samples>
+        <u:waypoint><u:depth>14</u:depth><u:divetime>0</u:divetime><u:temperature>285.15</u:temperature><u:switchmix ref="trimix"/><u:tankpressure ref="trimix">18000000</u:tankpressure><u:measuredpo2 ref="left">120000</u:measuredpo2><u:nodecotime>600</u:nodecotime></u:waypoint>
+        <u:waypoint><u:depth>8</u:depth><u:divetime>10.5</u:divetime><u:decostop kind="mandatory" decodepth="6" duration="180"/><u:decostop kind="mandatory" decodepth="3" duration="300"/></u:waypoint>
+        <u:waypoint><u:depth>0</u:depth><u:divetime>20</u:divetime><u:nodecotime>900</u:nodecotime></u:waypoint>
+      </u:samples>
+    </u:dive></u:repetitiongroup></u:profiledata>
+  </u:uddf>`;
+  await dropFile(page,'#logDrop','test.uddf',new TextEncoder().encode(uddf));
+  await page.getByText('test.uddf · 0:21').waitFor();
+  assert.equal(await page.locator('#diveClock').inputValue(),'2026-01-02T10:00');
+  const uddfSamples=await page.evaluate(async xml=>{
+    const {importDiveLog}=await import('/src/log.ts');
+    return (await importDiveLog(new TextEncoder().encode(xml).buffer,'test.uddf')).samples;
+  },uddf);
+  assert.deepEqual(uddfSamples.map(s=>[s.time,s.depth,s.temp,s.ndl,s.stop,s.stop_time,s.tts,s.fractionO2,s.fractionHe,s.pressures[0],s.sensors[0]]),[
+    [0,14,12,10,0,0,undefined,.18,.45,180,1.2],
+    [10.5,8,12,0,6,3,undefined,.18,.45,180,1.2],
+    [20,0,12,15,0,0,undefined,.18,.45,180,1.2],
+  ]);
+  if(process.env.SCUBA_IMPORT_FIXTURES){
+    const fixtureDir=process.env.SCUBA_IMPORT_FIXTURES;
+    for(const [file,depth] of [
+      ['garmin_2023-08-17-08-51-59.fit',1.631],
+      ['garmin_2023-10-21-12-13-38.fit',1.467],
+      ['suunto_ocean_nitrox.fit',2.55],
+      ['test-uddf-ccr-3.2.uddf',10],
+      ['test42.uddf',undefined],
+      ['ss-thistlegorm.uddf',undefined],
+    ]){
+      const path=fixtureDir+'/'+file;
+      await page.locator('#log').setInputFiles(path);
+      await page.getByText(file+' ·',{exact:false}).waitFor();
+      const raw=(await readFile(path)).toString('base64');
+      const info=await page.evaluate(async ({file,raw,depth})=>{
+        const {importDiveLog}=await import('/src/log.ts');
+        const dive=await importDiveLog(Uint8Array.from(atob(raw),char=>char.charCodeAt(0)).buffer,file);
+        return {
+          count:dive.samples.length,clock:dive.clock,last:dive.samples.at(-1).time,
+          expectedDepth:dive.samples.some(sample=>sample.depth===depth),
+          hasSensors:dive.samples.some(sample=>sample.sensors.length),
+        };
+      },{file,raw,depth});
+      assert(info.count>1 && info.last>0 && info.clock);
+      if(depth!==undefined) assert(info.expectedDepth,file);
+      if(file.endsWith('.fit')) assert.equal(info.hasSensors,false);
+      console.log('Imported '+file+' with '+info.count+' samples.');
+    }
+  }
+  await page.locator('#demo').click();
+  await page.getByText('sample-dive.ssrf · 74:06').waitFor();
   if(process.env.SCUBA_LONG_LOG){
     await page.locator('#fps').fill('1');
     await page.locator('#log').setInputFiles(process.env.SCUBA_LONG_LOG);

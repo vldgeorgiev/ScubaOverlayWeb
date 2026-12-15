@@ -1,4 +1,25 @@
+import {parseUddf} from './uddf-log';
+
 export type Reading = { time:number; depth?:number; temp?:number; ndl?:number; tts?:number; stop?:number; stop_time?:number; fractionO2?:number; fractionHe?:number; pressures:Array<number|undefined>; sensors:Array<number|undefined> };
+
+export type DiveLog={samples:Reading[];clock:string;shearwater?:true};
+
+export async function importDiveLog(bytes:ArrayBuffer,filename:string):Promise<DiveLog> {
+  const header=new Uint8Array(bytes,0,Math.min(bytes.byteLength,12));
+  if(/\.fit$/i.test(filename)||new TextDecoder().decode(header.subarray(8))==='.FIT'){
+    const {parseFitLog}=await import('./fit-log');
+    return parseFitLog(bytes);
+  }
+  const xml=readXML(bytes);
+  if(xml.documentElement.localName==='uddf') return parseUddf(xml.documentElement);
+  const samples=parseLog(bytes);
+  const {clock,raw}=diveClock(bytes);
+  return {samples,clock,shearwater:raw===undefined?undefined:true};
+}
+
+export function localDiveClock(date:Date) {
+  return Number.isFinite(date.getTime())?clockValue(date.getFullYear(),date.getMonth()+1,date.getDate(),date.getHours(),date.getMinutes(),date.getSeconds()):'';
+}
 
 const elapsed = (raw:string) => {
   const match = /^(\d+):(\d+(?:\.\d+)?)/.exec(raw);

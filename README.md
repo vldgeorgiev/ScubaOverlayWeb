@@ -16,16 +16,12 @@ Turn a dive-computer log into a video overlay for your dive footage. Choose a Pe
 
 ## Features
 
-- **Dive log import.** Drag in a single Subsurface dive (`.ssrf`) or a metric Shearwater XML export. Try the bundled sample dive without supplying a file.
+- **Dive log import.** Drag in a single dive from Subsurface (`.ssrf`), a metric Shearwater XML export, a dive computer FIT file, or UDDF. Try the bundled sample dive without supplying a file.
 - **Instrument panels.** Choose **Shearwater Perdix AI · OC**, **Shearwater Perdix AI · CCR**, **Shearwater NERD · CCR**, or **Halcyon Symbios · OC**. Display depth, time, temperature, tank pressure or PPO₂, and decompression readings where the log supplies them.
 - **Depth profiles.** Choose Simple or Full. Scrub the dive and see the current position. The Full layout adds a grid, gas-change markers, and logged stop-depth shading.
 - **Overlay export.** Save a PNG or export a full dive or selected segment as an H.264 MP4. Choose metric or imperial display units and an export rate from 1 to 30 fps.
 - **Camera matching.** Drag in an MP4 or MOV to suggest a dive segment from its recording timestamp, with an editable clock correction.
 - **Custom layouts.** Import your own YAML and optional background image alongside the built-in templates.
-
-The Symbios OC layout uses the handset background and highlights depth, dive time, tank pressure, and NDL, with gas mix below. [Halcyon handset photos](https://www.halcyon.net/products/symbios-computer) · [Halcyon handset manual](https://symbios.halcyon.net/files/Halcyon_Symbios_Handset_Manual-RevOct25.pdf)
-
-The NERD CCR overlay uses a circular eyepiece with depth, dive time, three logged PPO₂ sensors, gas mix, and decompression readings. [Shearwater NERD 2 manual and support](https://shearwater.com/pages/nerd-2-support)
 
 ## Run locally
 
@@ -47,6 +43,10 @@ Open [localhost:5173](http://localhost:5173/) in desktop Chrome. For a phone on 
 5. Select **Export MP4**, then **Save MP4** when it finishes. Use **Save PNG** to capture the preview at the current position.
 
 Import the exported overlay above the camera footage in your video editor. Position and scale it, then use a chroma key effect for templates with a green background. Export a short segment first if you are checking how an editor handles the frame rate or keying.
+
+## FIT and UDDF dive logs
+
+Use the original `.fit` activity file from your dive computer or export a single dive as `.uddf`. FIT imports have been tested with Garmin Descent and Suunto Ocean logs. A CCR setpoint is separate from measured PPO₂, and UDDF stop durations are separate from time to surface.
 
 ## Match a camera clip
 
@@ -72,7 +72,7 @@ Use a current browser for log import, preview, and PNG export. MP4 export also n
 | **Safari on Mac, iPhone, and iPad** | Supported | Supported on Safari 26 or newer |
 | **Firefox on Android** | Supported | Unavailable. Firefox for Android lacks the WebCodecs video encoder. |
 
-MP4 export needs a trusted HTTPS connection or desktop `localhost`. A phone connected to the dev server over plain HTTP on Wi-Fi can still preview and save PNGs. [WebCodecs browser support](https://developer.mozilla.org/en-US/docs/Web/API/VideoEncoder#browser_compatibility) · [Writable-file browser support](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createWritable#browser_compatibility)
+MP4 export needs a trusted HTTPS connection or desktop `localhost`. A phone connected to the dev server over plain HTTP on Wi-Fi can still preview and save PNGs.
 
 | If you see | Check |
 | --- | --- |

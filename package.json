@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/vldgeorgiev/ScubaOverlayWeb#readme",
   "dependencies": {
+    "fit-file-parser": "^6.2.12",
     "mediabunny": "^1.66.7",
     "yaml": "^2.9.1"
   },

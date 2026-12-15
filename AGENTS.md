@@ -16,7 +16,7 @@
 | Area | Files |
 | --- | --- |
 | UI, rendering orchestration, and export | `index.html`, `src/main.ts`, `src/style.css` |
-| Log parsing and time lookup | `src/log.ts` |
+| Log parsing and time lookup | `src/log.ts`, `src/fit-log.ts`, `src/uddf-log.ts` |
 | Template parsing and canvas drawing | `src/template.ts`, `src/builtins.ts`, `src/templates/` |
 | Camera metadata and segment math | `src/clip-metadata.ts`, `src/camera.ts` |
 | Browser regression tests | `scripts/smoke.mjs` |
@@ -41,3 +41,6 @@ python scripts/reference-frames.py /path/to/ScubaOverlay .local/parity/python
 ```
 
 Use the same fixture and timestamps for comparisons. Record physical-device and editor observations only when those checks were performed. A mobile viewport test is evidence for layout, while physical encoding and saving require a phone.
+
+
+Set `SCUBA_IMPORT_FIXTURES` to a directory with `garmin_2023-08-17-08-51-59.fit`, `garmin_2023-10-21-12-13-38.fit`, `suunto_ocean_nitrox.fit`, `test-uddf-ccr-3.2.uddf`, `test42.uddf`, and `ss-thistlegorm.uddf` to run the optional source fixture checks. The first five are in the Subsurface fixture folder and the last is in DiveAtlas. [Sample sources](README.md#fit-and-uddf-dive-logs)
