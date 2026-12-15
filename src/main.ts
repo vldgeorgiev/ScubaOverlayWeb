@@ -44,6 +44,8 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
   }
   for(const [id,template] of builtins) addTemplateOption(t(template.name),id);
   const preferences=readPreferences();
+  const units=select('units');
+  if(preferences.units==='metric'||preferences.units==='imperial') units.value=preferences.units;
   const validFps=(fps:number)=>Number.isInteger(fps)&&fps>=1&&fps<=30;
   templateMenu.value=preferences.template&&builtins.has(preferences.template)?preferences.template:'perdix-oc';
   if(typeof preferences.filename==='string') input('outputName').value=preferences.filename;
@@ -268,7 +270,10 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
     if(!response.ok) throw Error('Could not load the sample dive.');
     return response.arrayBuffer();
   },'sample-dive.ssrf');
-  select('units').onchange=preview;
+  units.onchange=()=>{
+    savePreferences({units:units.value==='imperial'?'imperial':'metric'});
+    preview();
+  };
   let templateChanged=false;
   templateMenu.onchange=()=>{
     templateChanged=true;

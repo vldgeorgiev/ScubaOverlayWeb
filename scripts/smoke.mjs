@@ -277,7 +277,9 @@ try {
   await page.locator('#outputName').fill('My dive overlay');
   await page.locator('#fps').fill('12');
   await page.locator('#template').selectOption('symbios-oc');
+  await page.locator('#units').selectOption('imperial');
   await page.reload();
+  assert.equal(await page.locator('#units').inputValue(),'imperial');
   assert.equal(await page.locator('#template').inputValue(),'symbios-oc');
   assert.equal(await page.locator('#outputName').inputValue(),'My dive overlay');
   assert.equal(await page.locator('#fps').inputValue(),'12');

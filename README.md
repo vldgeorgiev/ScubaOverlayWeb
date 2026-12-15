@@ -39,7 +39,7 @@ Open [localhost:5173](http://localhost:5173/) in desktop Chrome. For a phone on 
 1. Select **Load sample dive** to try the bundled `sample-dive.ssrf`, or drop your own file in **Dive log**. You can also use the file picker.
 2. Choose a **Template** and scrub the timeline to check the readings and layout.
 3. For a section of the dive, enter **Start** and **End** in seconds from dive start or set **Start** and **Duration**. The overlay displays elapsed dive time even when the exported clip begins partway through the dive.
-4. Open **Export settings** to change the filename or frame rate. The default is **5 fps**, and the range is **1–30 fps**. The browser remembers the template, filename, and frame rate on this device.
+4. Open **Export settings** to change the filename or frame rate. The default is **5 fps**, and the range is **1–30 fps**. The browser remembers the template, units, filename, and frame rate on this device.
 5. Select **Export MP4**, then **Save MP4** when it finishes. Use **Save PNG** to capture the preview at the current position.
 
 Import the exported overlay above the camera footage in your video editor. Position and scale it, then use a chroma key effect for templates with a green background. Export a short segment first if you are checking how an editor handles the frame rate or keying.

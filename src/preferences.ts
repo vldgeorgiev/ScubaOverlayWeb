@@ -1,5 +1,5 @@
 const key='scuba-overlay.preferences';
-type Preferences={template:string;filename:string;fps:number};
+type Preferences={template:string;filename:string;fps:number;units:"metric"|"imperial"};
 type CustomFiles={file:File;assets:File[]};
 
 export function readPreferences():Partial<Preferences> {
