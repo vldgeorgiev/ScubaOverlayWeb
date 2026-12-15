@@ -87,8 +87,10 @@ export function paintItems(ctx:CanvasRenderingContext2D,t:Template,s:Reading|und
       if(imperial||unitSettings.pressure==='psi') {
         if(name.startsWith('pressure[')){value*=14.5038;if(unit) unit='psi';}
       }
-      if((imperial||unitSettings.temperature==='F')&&name==='temperature'){value=value*1.8+32;if(unit) unit='°F';}
-      if(typeof item.precision==='number') value=value.toFixed(num(item.precision,0,0,8));
+      const fahrenheit=name==='temperature'&&(imperial||unitSettings.temperature==='F');
+      if(fahrenheit){value=value*1.8+32;if(unit) unit='°F';}
+      const precision=fahrenheit?item.fahrenheit_precision??item.precision:item.precision;
+      if(typeof precision==='number') value=value.toFixed(num(precision,0,0,8));
       else if(name==='temperature') value=value.toFixed(1);
       else value=String(Math.round(value*100)/100);
     }
