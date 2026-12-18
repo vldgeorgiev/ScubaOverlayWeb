@@ -299,6 +299,61 @@ try {
   await page.waitForFunction(()=>document.querySelector('#template').value==='custom');
   assert.equal(await page.locator('canvas').getAttribute('width'),'200');
   assert.equal(await page.locator('#export').isDisabled(),true);
+  await page.evaluate(async()=>{
+    const {remoteBitmap}=await import('/src/background.ts');
+    const canvas=document.createElement('canvas');
+    for(const type of ['image/png','image/jpeg','image/webp']){
+      canvas.width=320;
+      canvas.height=200;
+      const encode=()=>new Promise(resolve=>canvas.toBlob(resolve,type));
+      const bitmap=await remoteBitmap(await encode());
+      if(bitmap.width!==320||bitmap.height!==200) throw Error(type);
+      bitmap.close();
+      canvas.width=4097;
+      const oversized=await encode();
+      if(await remoteBitmap(oversized).then(()=>true,()=>false)) throw Error('Oversized '+type);
+    }
+  });
+  const png=await readFile('src/templates/perdix.png');
+  const remote=(address)=>({
+    name:'remote.yaml',mimeType:'text/yaml',
+    buffer:Buffer.from('width: 320\nheight: 200\nitems: [{type: text, text: Test}]\nbackground_image: '+address),
+  });
+  const host='https://images.example.test/';
+  let requests=0;
+  await page.route(host+'**',async route=>{
+    requests++;
+    const headers=route.request().headers();
+    assert.equal(headers.referer,undefined);
+    assert.equal(headers.cookie,undefined);
+    await route.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},
+      body:route.request().url().endsWith('bad')?Buffer.from('<svg/>'):png});
+  });
+  const picker=page.locator('#yaml');
+  await picker.setInputFiles(remote('http://images.example.test/file.png'));
+  await page.getByText('Use a direct HTTPS',{exact:false}).waitFor();
+  const file=remote(host+'file.png?v=2');
+  page.once('dialog',dialog=>dialog.dismiss());
+  await picker.setInputFiles(file);
+  await page.getByText('Download cancelled.',{exact:false}).waitFor();
+  await picker.setInputFiles([file,{name:'file.png',mimeType:'image/png',buffer:png}]);
+  await page.getByText('Loaded remote.yaml').waitFor();
+  assert.equal(requests,0);
+  page.once('dialog',dialog=>dialog.accept());
+  await picker.setInputFiles(remote(host+'bad'));
+  await page.getByText('Choose a PNG',{exact:false}).waitFor();
+  page.once('dialog',dialog=>{
+    assert.match(dialog.message(),/images\.example\.test/);
+    return dialog.accept();
+  });
+  await picker.setInputFiles(file);
+  await page.getByText('Loaded remote.yaml').waitFor();
+  assert.equal(requests,2);
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#template').value==='custom');
+  assert.equal(await page.locator('canvas').getAttribute('width'),'320');
+  assert.equal(requests,2);
+  await page.evaluate(()=>document.querySelector('canvas').toDataURL());
   console.log('Sample readings, date formats, six templates, segment exports, and custom import passed.');
 } finally {
   await browser?.close();

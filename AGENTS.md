@@ -8,7 +8,7 @@
 - Keep PNG preview usable when MP4 capabilities are unavailable. Detect capabilities in the browser and give a specific status message when a feature is unavailable.
 - Use the existing Canvas renderer for preview, PNG, and MP4. Keep output timestamps relative to the selected segment and displayed dive time relative to the dive start. Preserve the exact duration of a partial final frame.
 - Preserve missing readings as missing. Default omitted helium to zero when oxygen is known, and carry forward previously reported helium across sparse Shearwater samples. Keep oxygen partial pressure independent of tank-pressure unit conversion. Treat camera timestamps and file dates as editable matching inputs.
-- Keep templates declarative. Resolve custom background images from the local files the user selected. Never evaluate template fields as code.
+- Keep templates declarative. Prefer matching local images. Only download HTTPS backgrounds after explicit approval during import. Restore saved templates from IndexedDB without network requests. Keep remote image validation in `src/background.ts`. Never evaluate template fields as code.
 - Keep media artifacts and personal logs out of Git. The sample and bundled template assets have upstream provenance in [README credits](README.md#credits).
 
 ## Code map

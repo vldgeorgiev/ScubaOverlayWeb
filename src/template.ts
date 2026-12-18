@@ -1,3 +1,4 @@
+import {backgroundSource,downloadBackground,remoteBitmap} from './background';
 import {parse} from 'yaml';
 import type {Reading} from './log';
 
@@ -14,22 +15,27 @@ export function parseTemplate(source:string,name:string) {
   if(items.length>150 || items.some(item=>!['text','data'].includes(str(item.type)))) throw Error('Use up to 150 text or data items.');
   const graph=obj(config.graph);
   if(!items.length&&!Object.keys(graph).length) throw Error('Expected instrument items or profile graph settings.');
-  const background=str(config.background_image).split(/[\\/]/).at(-1);
-  return {config,width,height,items,graph,background,image:undefined as ImageBitmap|undefined,name};
+  const sourceInfo=backgroundSource(str(config.background_image));
+  return {config,width,height,items,graph,...sourceInfo,image:undefined as ImageBitmap|undefined,name};
 }
 
 export type Template=ReturnType<typeof parseTemplate>;
 
-export async function importTemplate(file:File,assets:File[]):Promise<Template> {
+export async function importTemplate(file:File,assets:File[],approve?:(host:string)=>boolean) {
   if(file.size>256_000) throw Error('Choose a YAML template under 256 KB.');
   const template=parseTemplate(await file.text(),file.name);
   template.name=str(template.config.template_name,file.name);
+  let asset:File|undefined;
   if(template.background){
-    const asset=assets.find(candidate=>candidate.name===template.background);
+    asset=assets.find(candidate=>candidate!==file&&candidate.name===template.background);
+    if(!asset&&template.url&&approve){
+      if(!approve(template.url.host)) throw Error('Download cancelled. Select the YAML and local image together to import offline.');
+      asset=await downloadBackground(template.url,template.background);
+    }
     if(!asset) throw Error('Choose the required background image: '+template.background);
-    template.image=await createImageBitmap(asset);
+    template.image=template.url?await remoteBitmap(asset):await createImageBitmap(asset);
   }
-  return template;
+  return {template,asset};
 }
 
 type Field=number|string|undefined;

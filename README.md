@@ -58,7 +58,17 @@ When a clip lacks a recording timestamp, the app uses the file date as an estima
 
 ## Use a custom template
 
-Expand **Import a custom template**. Select the YAML and any image it references together. Use the existing filename in `background_image`, such as `perdix.png`. The imported layout appears in the template menu alongside the bundled ones. Set `precision` on a data item to control decimal places, and `fahrenheit_precision` on a temperature item to override precision in Fahrenheit (the Perdix OC template uses zero). Font settings also support `width_scale` for narrower or wider glyphs. The original Python project has detailed guides for the base layout fields. [Instrument templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/template-guide.md) · [Profile templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/profile-template-guide.md)
+Expand **Import a custom template**. Select the YAML and any image it references together. Use the existing filename in `background_image`, such as `perdix.png`. The imported layout appears in the template menu alongside the bundled ones.
+
+You can also import the YAML alone when it points to a direct HTTPS image URL.
+
+```yaml
+background_image: https://example.com/images/perdix.png
+```
+
+The app asks before contacting the image host, which can see your IP address. It sends no cookies or referrer. Use a PNG, JPEG or WebP up to 5 MB and 4096 × 4096 pixels. The server must allow cross-origin requests (CORS) for other origins. Redirects are blocked and downloads time out after 10 seconds. If the download fails or you prefer to stay offline, select the YAML and a local image with the same filename together. Local files take priority. The browser saves the image with the template for future visits. Reimport the YAML to refresh it.
+
+Set `precision` on a data item to control decimal places, and `fahrenheit_precision` on a temperature item to override precision in Fahrenheit (the Perdix OC template uses zero). Font settings also support `width_scale` for narrower or wider glyphs. The original Python project has detailed guides for the base layout fields. [Instrument templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/template-guide.md) · [Profile templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/profile-template-guide.md)
 
 ## Browser and export help
 

@@ -183,14 +183,16 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
       }
     }
   }
+  let importing=false;
   function controls(){
-    button('export').disabled=busy||imagePending()||!samples.length||!globalThis.VideoEncoder||!globalThis.FileSystemFileHandle?.prototype.createWritable;
-    button('png').disabled=busy||imagePending()||!samples.length;
+    button('export').disabled=busy||importing||imagePending()||!samples.length||!globalThis.VideoEncoder||!globalThis.FileSystemFileHandle?.prototype.createWritable;
+    button('png').disabled=busy||importing||imagePending()||!samples.length;
     button('cancel').hidden=!busy;
     button('demo').disabled=busy;
     button('match').disabled=busy||!samples.length||!clip?.creationTime;
     seek.disabled=!samples.length;
     for(const id of ['log','yaml','start','end','duration','clip','diveClock','clipOffset','fps','outputName','dateCustom']) input(id).disabled=busy;
+    input('yaml').disabled=busy||importing;
     for(const id of ['template','units','dateFormat']) select(id).disabled=busy;
   }
   async function load(getBytes:()=>Promise<ArrayBuffer>,name:string){
@@ -357,10 +359,14 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
     const file=files.find(candidate=>/\.ya?ml$/i.test(candidate.name));
     if(!file) return;
     try{
-      const template=await importTemplate(file,files);
+      importing=true;
+      controls();
+      element('templateStatus').textContent=t('Loading template…');
+      const {template,asset:background}=await importTemplate(file,files,host=>
+        window.confirm(t('Download the background from {host}? This site will see your IP address.',{host}))
+      );
       templateChanged=true;
       setCustomTemplate(template,true);
-      const background=files.find(asset=>asset.name===template.background);
       try{
         await saveCustomTemplate(file,background?[background]:[]);
         if(custom===template&&templateMenu.value==='custom') savePreferences({template:'custom'});
@@ -369,7 +375,7 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
         element('templateStatus').textContent=t('Loaded {name}. Browser storage could not save it for next time.',{name:template.name});
       }
     }catch(error){element('templateStatus').textContent=errorText(error);}
-    finally{input('yaml').value='';}
+    finally{importing=false;input('yaml').value='';controls();}
   };
   button('png').onclick=()=>canvas.toBlob(blob=>{
     if(!blob) return;
@@ -456,7 +462,7 @@ export function mount(container:HTMLElement,{language='en'}:{language?:Language}
   controls();
   void readCustomTemplate().then(async files=>{
     if(!files) return;
-    const template=await importTemplate(files.file,files.assets);
+    const {template}=await importTemplate(files.file,files.assets);
     if(custom){template.image?.close();return;}
     setCustomTemplate(template,!templateChanged&&preferences.template==='custom');
   }).catch(()=>{/* Keep the default selection if the saved template cannot be read. */});
