@@ -2,7 +2,7 @@
 
 Turn a dive-computer log into a video overlay for your dive footage. Choose a Perdix-style instrument panel or a depth profile, preview the dive, and export a PNG or MP4. The browser reads your log and camera clip locally and renders the overlay on your device.
 
-[Examples](#examples) · [Features](#features) · [Run locally](#run-locally) · [Make an overlay](#make-an-overlay) · [Match a camera clip](#match-a-camera-clip) · [Custom templates](#use-a-custom-template) · [Browser help](#browser-and-export-help) · [Contribute](#build-and-contribute) · [Credits](#credits)
+[Examples](#examples) · [Features](#features) · [Run locally](#run-locally) · [Make an overlay](#make-an-overlay) · [FIT and UDDF](#fit-and-uddf-dive-logs) · [Match a camera clip](#match-a-camera-clip) · [Custom templates](#use-a-custom-template) · [Browser help](#browser-and-export-help) · [Contribute](#build-and-contribute) · [Embed](#embed-in-another-site) · [Credits](#credits)
 
 ## Examples
 
@@ -39,14 +39,14 @@ Open [localhost:5173](http://localhost:5173/) in desktop Chrome. For a phone on 
 1. Select **Load sample dive** to try the bundled `sample-dive.ssrf`, or drop your own file in **Dive log**. You can also use the file picker.
 2. Choose a **Template** and scrub the timeline to check the readings and layout.
 3. For a section of the dive, enter **Start** and **End** in seconds from dive start or set **Start** and **Duration**. The overlay displays elapsed dive time even when the exported clip begins partway through the dive.
-4. Open **Export settings** to change the filename or frame rate. The default is **5 fps**, and the range is **1–30 fps**. The browser remembers the template, units, filename, and frame rate on this device.
+4. Open **Export settings** to change the filename or frame rate. The default is **5 fps**, and the range is **1–30 fps**. The browser remembers the template, units, filename, and frame rate on this device, including imported templates and their background images.
 5. Select **Export MP4**, then **Save MP4** when it finishes. Use **Save PNG** to capture the preview at the current position.
 
 Import the exported overlay above the camera footage in your video editor. Position and scale it, then use a chroma key effect for templates with a green background. Export a short segment first if you are checking how an editor handles the frame rate or keying.
 
 ## FIT and UDDF dive logs
 
-Use the original `.fit` activity file from your dive computer or export a single dive as `.uddf`. FIT imports have been tested with Garmin Descent and Suunto Ocean logs. A CCR setpoint is separate from measured PPO₂, and UDDF stop durations are separate from time to surface.
+Use the original `.fit` activity file from your dive computer or export a single dive as `.uddf`. FIT imports have been tested with Garmin Descent and Suunto Ocean logs. A CCR setpoint is separate from measured PPO₂, and UDDF stop durations are separate from time to surface. When the oxygen fraction is known and helium is omitted, the overlay displays zero helium. Sparse readings retain previously reported gas values where the log format calls for it.
 
 ## Match a camera clip
 
@@ -58,7 +58,7 @@ When a clip lacks a recording timestamp, the app uses the file date as an estima
 
 ## Use a custom template
 
-Expand **Import a custom template**. Select the YAML and any image it references together. Use the existing filename in `background_image`, such as `perdix.png`. The imported layout appears in the template menu alongside the bundled ones. The original Python project has detailed guides for the layout fields. [Instrument templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/template-guide.md) · [Profile templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/profile-template-guide.md)
+Expand **Import a custom template**. Select the YAML and any image it references together. Use the existing filename in `background_image`, such as `perdix.png`. The imported layout appears in the template menu alongside the bundled ones. Set `precision` on a data item to control decimal places, and `fahrenheit_precision` on a temperature item to override precision in Fahrenheit (the Perdix OC template uses zero). Font settings also support `width_scale` for narrower or wider glyphs. The original Python project has detailed guides for the base layout fields. [Instrument templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/template-guide.md) · [Profile templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/profile-template-guide.md)
 
 ## Browser and export help
 
@@ -102,7 +102,7 @@ const container = document.getElementById('dive-overlay');
 if (container) mount(container, { language: 'bg' });
 ```
 
-The app defaults to English (`en`). Pass `bg` for the Bulgarian interface. The package bundles the templates, images, and sample dive through Vite. Browser-side MP4 export requires a secure context, such as a trusted HTTPS deployment or desktop localhost.
+The app defaults to English (`en`). Pass `bg` for the Bulgarian interface. For a local preview of the translated controls, open `http://localhost:5173/?lang=bg`. The package bundles the templates, images, and sample dive through Vite. Browser-side MP4 export requires a secure context, such as a trusted HTTPS deployment or desktop localhost.
 
 Set CSS custom properties on the container to match the host theme.
 
