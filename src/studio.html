@@ -1,6 +1,6 @@
 <div class="studio">
   <section class="preview">
-    <canvas width="750" height="600" aria-label="Dive overlay preview"></canvas>
+    <canvas id="overlayCanvas" width="750" height="600" aria-label="Dive overlay preview"></canvas>
     <div class="timeline">
       <label for="seek">
         Dive time
@@ -22,16 +22,19 @@
     </div>
     <div>
       <h2>Overlay</h2>
-      <label>
-        Template
-        <select id="template">
-        </select>
-      </label>
+      <div class="template-row">
+        <label>
+          Template
+          <select id="template">
+          </select>
+        </label>
+        <button id="editTemplate" type="button">Template editor</button>
+      </div>
       <details id="customTemplate">
         <summary>Import a custom template</summary>
-        <label>
-          YAML and background image
-          <input id="yaml" type="file" multiple accept=".yaml,.yml,image/*">
+        <label class="file-drop" id="yamlDrop">
+          <span>Drop a ZIP, a YAML, or a YAML with its background image here, or choose files</span>
+          <input id="yaml" type="file" multiple accept=".yaml,.yml,.zip,application/zip,image/*">
         </label>
       </details>
       <p id="templateStatus" role="status"></p>
@@ -98,7 +101,7 @@
           Frame rate (fps)
           <input id="fps" type="number" inputmode="numeric" min="1" max="30" step="1" value="5">
         </label>
-        <p class="hint">Use 10 fps as a goog balance between small size and smooth transition, or 24–30 fps for editors that need a standard rate. Higher rates take longer to export.</p>
+        <p class="hint">Use 10 fps as a good balance between small size and smooth transition, or 24–30 fps for editors that need a standard rate. Higher rates take longer to export.</p>
         <label>
           File name
           <input id="outputName" type="text" spellcheck="false" autocapitalize="off" value="scuba-overlay">
@@ -115,3 +118,106 @@
     </div>
   </section>
 </div>
+
+<section class="editor" id="editor" aria-labelledby="editorTitle" hidden>
+  <header class="editor-header">
+    <div class="editor-heading">
+      <h2 id="editorTitle" tabindex="-1">Template editor</h2>
+      <p class="editor-meta">
+        <strong id="editorName"></strong>
+        <span id="editorOrigin"></span>
+      </p>
+      <p class="editor-badges">
+        <span id="editorEditState" class="badge"></span>
+        <span id="editorSaveState" class="badge" role="status" data-state="saved"></span>
+      </p>
+    </div>
+    <div class="editor-header-actions">
+      <button id="editorApply" type="button" class="primary">Use in generator</button>
+      <button id="editorClose" type="button">Close editor</button>
+    </div>
+  </header>
+
+  <div class="editor-toolbar" role="group" aria-label="Template source">
+    <select id="editorSource" aria-label="Choose a template"></select>
+    <label class="file-drop editor-drop" id="editorFileDrop">
+      <span>Open a YAML, ZIP or image, or drop it here</span>
+      <input id="editorFile" type="file" multiple accept=".yaml,.yml,.zip,application/zip,image/png,image/jpeg,image/webp">
+    </label>
+    <button id="editorReset" type="button">Reset</button>
+  </div>
+
+  <div class="editor-body">
+    <section class="editor-preview" id="editorPreview" aria-label="Template preview">
+      <div id="editorErrors" role="alert" hidden>
+        <strong>Preview unavailable</strong>
+        <div id="editorErrorMessage"></div>
+      </div>
+      <div id="editorPreviewContent" hidden>
+        <div class="editor-preview-head">
+          <button id="editorPreviewToggle" type="button" aria-expanded="false" aria-controls="editorStage">Expand preview</button>
+          <span id="editorPreviewStatus" role="status"></span>
+        </div>
+        <div class="editor-stage" id="editorStage"></div>
+        <div class="timeline">
+          <label for="editorSeek">
+            Preview time
+          </label>
+          <output id="editorTime"></output>
+          <input id="editorSeek" type="range" min="0" value="0">
+        </div>
+      </div>
+    </section>
+
+    <section class="editor-source">
+      <div class="editor-source-head">
+        <span id="editorYamlLabel" class="editor-source-label">Template YAML</span>
+        <button id="editorSuggest" type="button" aria-describedby="editorKeys">Suggest</button>
+      </div>
+      <p id="editorKeys" class="hint">Ctrl+Space suggests properties and values. Tab moves to the next control. Ctrl+] and Ctrl+[ (⌘ on Mac) change indentation.</p>
+      <div id="editorYaml" class="editor-code"></div>
+      <div id="editorIssues" hidden>
+        <h3 id="editorIssuesTitle"></h3>
+        <ul id="editorIssueList" aria-labelledby="editorIssuesTitle"></ul>
+      </div>
+
+      <details id="editorReference" class="editor-panel">
+        <summary>Template reference</summary>
+        <label class="editor-reference-search">
+          Search properties and fields
+          <input id="editorReferenceSearch" type="search" spellcheck="false" autocapitalize="off" autocomplete="off">
+        </label>
+        <p id="editorReferenceEmpty" class="hint" hidden>No matching properties.</p>
+        <div id="editorReferenceList"></div>
+      </details>
+
+      <div class="editor-panels">
+        <div class="editor-panel">
+          <h3>Background image</h3>
+          <p id="editorImageStatus" role="status"></p>
+          <div class="actions">
+            <label class="button-like" id="editorImageButton">
+              Choose image
+              <input id="editorImage" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp">
+            </label>
+            <button id="editorRemoveImage" type="button">Remove image</button>
+            <button id="editorFetchImage" type="button">Fetch HTTPS image</button>
+          </div>
+        </div>
+        <div class="editor-panel">
+          <h3>Download a copy</h3>
+          <div class="actions">
+            <button id="editorDownloadYaml" type="button">Download YAML</button>
+            <button id="editorDownloadZip" type="button" hidden>Download ZIP</button>
+          </div>
+          <p id="editorStatus" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="editorDialog" aria-labelledby="editorDialogMessage">
+    <p id="editorDialogMessage"></p>
+    <div class="actions" id="editorDialogActions"></div>
+  </dialog>
+</section>

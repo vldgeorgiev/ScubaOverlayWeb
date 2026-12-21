@@ -83,6 +83,30 @@ function dimensions(bytes:DataView,type:string){
   throw Error(unsupported);
 }
 
+export const imageExtensions:Record<string,string>={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
+
+// Identify PNG, JPEG and WebP from their signatures rather than file names or headers.
+export function sniffImageType(bytes:Uint8Array){
+  const tag=(start:number)=>String.fromCharCode(...bytes.subarray(start,start+4));
+  if(bytes.length>=8&&tag(0)==='\x89PNG'&&tag(4)==='\r\n\x1a\n') return 'image/png';
+  if(bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff) return 'image/jpeg';
+  if(bytes.length>=12&&tag(0)==='RIFF'&&tag(8)==='WEBP') return 'image/webp';
+  return undefined;
+}
+
+// Check size, signature and encoded dimensions without decoding. Returns a copy typed from its signature.
+export async function checkedImageFile(file:Blob,name:string){
+  try{
+    if(file.size>maxBytes||file.size<12) throw Error(unsupported);
+    const buffer=await file.arrayBuffer();
+    const type=sniffImageType(new Uint8Array(buffer));
+    if(!type) throw Error(unsupported);
+    const size=dimensions(new DataView(buffer),type);
+    if(size.some(n=>n<1||n>4096)) throw Error(unsupported);
+    return new File([buffer],name,{type});
+  }catch{throw Error(unsupported);}
+}
+
 export async function remoteBitmap(file:File){
   try{
     if(file.size>maxBytes) throw Error(unsupported);

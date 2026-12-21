@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import {execFileSync,spawn} from 'node:child_process';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {chromium,devices} from 'playwright-core';
+import {editorSmoke} from './editor-smoke.mjs';
 
 const port=process.env.SCUBA_TEST_PORT ?? '5181';
 const url='http://localhost:'+port;
 const artifacts='.local/parity/web';
 await mkdir(artifacts,{recursive:true});
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--port',port,'--strictPort','--bypass-lock'],{stdio:'inherit'});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--config','scripts/vite-test.config.mjs','--port',port,'--strictPort','--bypass-lock'],{stdio:'inherit'});
 async function dropFile(page,target,name,bytes) {
   const data=await page.evaluateHandle(({name,bytes})=>{
     const transfer=new DataTransfer();
@@ -104,9 +105,9 @@ try {
     ['profile-simple','profile-simple',800,300],['profile-full','profile-full',800,300],
   ]){
     await page.locator('#template').selectOption(id);
-    assert.deepEqual(await page.locator('canvas').evaluate(c=>[c.width,c.height]),[w,h]);
+    assert.deepEqual(await page.locator('#overlayCanvas').evaluate(c=>[c.width,c.height]),[w,h]);
     for(const time of [60,587,2400,4000]){
-      const png=await page.locator('canvas').evaluate((canvas,t)=>{
+      const png=await page.locator('#overlayCanvas').evaluate((canvas,t)=>{
         const seek=document.querySelector('#seek');
         seek.value=t;
         seek.dispatchEvent(new Event('input'));
@@ -297,7 +298,7 @@ try {
   await page.locator('#template').selectOption('custom');
   await page.reload();
   await page.waitForFunction(()=>document.querySelector('#template').value==='custom');
-  assert.equal(await page.locator('canvas').getAttribute('width'),'200');
+  assert.equal(await page.locator('#overlayCanvas').getAttribute('width'),'200');
   assert.equal(await page.locator('#export').isDisabled(),true);
   await page.evaluate(async()=>{
     const {remoteBitmap}=await import('/src/background.ts');
@@ -351,10 +352,11 @@ try {
   assert.equal(requests,2);
   await page.reload();
   await page.waitForFunction(()=>document.querySelector('#template').value==='custom');
-  assert.equal(await page.locator('canvas').getAttribute('width'),'320');
+  assert.equal(await page.locator('#overlayCanvas').getAttribute('width'),'320');
   assert.equal(requests,2);
-  await page.evaluate(()=>document.querySelector('canvas').toDataURL());
+  await page.evaluate(()=>document.querySelector('#overlayCanvas').toDataURL());
   console.log('Sample readings, date formats, six templates, segment exports, and custom import passed.');
+  await editorSmoke(browser,url);
 } finally {
   await browser?.close();
   server.kill();

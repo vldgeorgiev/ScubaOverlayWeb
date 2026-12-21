@@ -1,5 +1,6 @@
 import {backgroundSource,downloadBackground,remoteBitmap} from './background';
 import {parse} from 'yaml';
+import {LocalizedError} from './language';
 import type {Reading} from './log';
 
 type Data = Record<string,unknown>;
@@ -7,12 +8,16 @@ const obj = (v:unknown):Data => v !== null && typeof v==='object' && !Array.isAr
 const str = (v:unknown,fallback='') => typeof v==='string' ? v : fallback;
 const num = (v:unknown,fallback:number,min=0,max=4096) => typeof v==='number' && Number.isFinite(v) && v>=min && v<=max ? v : fallback;
 
+/** Import limits shared with the template editor and archives. The editor schema is tested against them. */
+export const maxTemplateBytes=256_000;
+export const maxTemplateItems=150;
+
 export function parseTemplate(source:string,name:string) {
   const config=obj(parse(source,{maxAliasCount:0}));
   const width=num(config.width,0,2,1920), height=num(config.height,0,2,1920);
   if(!Number.isInteger(width)||!Number.isInteger(height)||!width||!height) throw Error('Template width and height must be integers between 2 and 1920.');
   const items=Array.isArray(config.items)?config.items.map(obj):[];
-  if(items.length>150 || items.some(item=>!['text','data'].includes(str(item.type)))) throw Error('Use up to 150 text or data items.');
+  if(items.length>maxTemplateItems || items.some(item=>!['text','data'].includes(str(item.type)))) throw Error('Use up to 150 text or data items.');
   const graph=obj(config.graph);
   if(!items.length&&!Object.keys(graph).length) throw Error('Expected instrument items or profile graph settings.');
   const sourceInfo=backgroundSource(str(config.background_image));
@@ -21,18 +26,23 @@ export function parseTemplate(source:string,name:string) {
 
 export type Template=ReturnType<typeof parseTemplate>;
 
-export async function importTemplate(file:File,assets:File[],approve?:(host:string)=>boolean) {
-  if(file.size>256_000) throw Error('Choose a YAML template under 256 KB.');
+/** Resolves a bundled background by filename when no local file was supplied. */
+export type BuiltinResolver=(name:string)=>Promise<File>|undefined;
+
+export async function importTemplate(file:File,assets:File[],approve?:(host:string)=>boolean|Promise<boolean>,builtin?:BuiltinResolver) {
+  if(file.size>maxTemplateBytes) throw Error('Choose a YAML template under 256 KB.');
   const template=parseTemplate(await file.text(),file.name);
   template.name=str(template.config.template_name,file.name);
   let asset:File|undefined;
   if(template.background){
+    // Explicit local files take priority over bundled images and downloads.
     asset=assets.find(candidate=>candidate!==file&&candidate.name===template.background);
+    if(!asset&&!template.url) asset=await builtin?.(template.background);
     if(!asset&&template.url&&approve){
-      if(!approve(template.url.host)) throw Error('Download cancelled. Select the YAML and local image together to import offline.');
+      if(!await approve(template.url.host)) throw Error('Download cancelled. Select the YAML and local image together to import offline.');
       asset=await downloadBackground(template.url,template.background);
     }
-    if(!asset) throw Error('Choose the required background image: '+template.background);
+    if(!asset) throw new LocalizedError('Choose the required background image: {name}',{name:template.background});
     template.image=template.url?await remoteBitmap(asset):await createImageBitmap(asset);
   }
   return {template,asset};

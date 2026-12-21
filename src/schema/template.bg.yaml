@@ -1,0 +1,178 @@
+# Bulgarian help for template.schema.yaml.
+# properties: ids are schema paths without "properties", for example graph.axes.time_axis.label
+#   or $defs.itemFont.size. A value is the description, or { description, values } for enums.
+# fields: keyed by const or x-name. {n} is replaced by the index plus one.
+# snippets: keyed by snippet id from template.snippets.yaml.
+groups:
+  frame: Кадър и фон
+  fonts: Шрифтове
+  units: Мерни единици
+  items: Елементи
+  fields: Полета с данни
+  graph: Графика на профила
+  axes: Мрежа и оси на графиката
+  snippets: Готови фрагменти
+properties:
+  template_name: Име в менюто с шаблони.
+  width: Ширина на кадъра в пиксели, цяло число от 2 до 1920. Задължително.
+  height: Височина на кадъра в пиксели, цяло число от 2 до 1920. Задължително.
+  background_color: "Цвят на кадъра без фоново изображение. #00FF00 е подходящ за хрома ключ."
+  background_image: Име на локален PNG, JPEG или WebP файл или директен HTTPS адрес, който се одобрява при импортиране.
+  chroma_color: "Цвят зад прозрачните части на фоновото изображение. По подразбиране #00ff00."
+  $defs.itemFont.name: Име на шрифт. Име, съдържащо „Bold“, рисува удебелен Arial, а другите – обикновен Arial.
+  $defs.itemFont.size: Размер на шрифта в пиксели, от 6 до 180. По подразбиране 26.
+  $defs.itemFont.color: Цвят на текста като CSS цвят, обикновено hex. По подразбиране бял.
+  $defs.itemFont.width_scale: Хоризонтално разтягане от 0.25 до 2. Под 1 свива текста. По подразбиране 1.
+  default_label_font: Шрифт по подразбиране за етикети и текстови елементи.
+  default_data_font: Шрифт по подразбиране за стойностите.
+  units: Налага имперски единици за елементите с данни дори при метричен изход.
+  units.depth:
+    description: Единица за дълбочина и дълбочина на престой.
+    values:
+      m: Метри
+      ft: Футове
+  units.pressure:
+    description: Единица за налягане в бутилката. Парциалното налягане на кислорода не се променя.
+    values:
+      bar: Бар
+      psi: Паунда на квадратен инч
+  units.temperature:
+    description: Единица за температура.
+    values:
+      C: Целзий
+      F: Фаренхайт
+  graph: Графика на профила. Използва се, когато шаблонът няма елементи.
+  $defs.position.x: Хоризонтална позиция в пиксели от левия край.
+  $defs.position.y: Вертикална позиция в пиксели на горния край на текста.
+  graph.position: Горен ляв ъгъл на областта за чертане. По подразбиране 65, 68.
+  graph.width: Ширина на графиката в пиксели, до ширината на кадъра.
+  graph.height: Височина на графиката в пиксели, до височината на кадъра.
+  graph.line: Стил на линията на профила.
+  graph.line.color: "Цвят на линията. По подразбиране #80b9cf."
+  graph.line.thickness: Дебелина в пиксели, от 1 до 16. По подразбиране 3.
+  graph.indicator: Точка, отбелязваща текущото време.
+  graph.indicator.color: "Цвят на точката. По подразбиране #ffcb74."
+  graph.indicator.size: Радиус в пиксели, от 1 до 30. По подразбиране 7.
+  graph.gas_changes: Маркери при смяна на дихателната смес.
+  graph.gas_changes.show: Рисува маркери за смяна на сместа. По подразбиране false.
+  graph.gas_changes.show_labels: Показва сместа O2/He до всеки маркер. По подразбиране true.
+  graph.gas_changes.marker: Стил на символа на маркера.
+  graph.gas_changes.marker.color: Цвят на маркера. По подразбиране бял.
+  graph.gas_changes.marker.size: Размер в пиксели, от 6 до 40. По подразбиране 20.
+  graph.gas_changes.marker.icon: Unicode символ като ▲, ▼, ● или ◆. По подразбиране ▲.
+  graph.gas_changes.marker.font: Име на шрифт за съвместимост. Маркерите използват Arial.
+  $defs.gasLabelFont.name: Име на шрифт за съвместимост. Текстът на графиката винаги е Arial.
+  $defs.gasLabelFont.size: Размер в пиксели, от 6 до 40. По подразбиране 14.
+  $defs.gasLabelFont.color: Цвят на текста като CSS цвят.
+  graph.gas_changes.label_font: Шрифт на етикета за сместа. По подразбиране жълт, 14 px.
+  graph.gas_changes.label_position:
+    description: Позиция на етикета спрямо маркера.
+    values:
+      above: Над маркера (по подразбиране)
+      below: Под маркера
+  graph.deco_ceiling: Декомпресионен таван, отчетен от компютъра.
+  graph.deco_ceiling.show: Рисува тавана, когато логът има престои. По подразбиране false.
+  graph.deco_ceiling.style:
+    description: Стил на тавана.
+    values:
+      filled: Запълнена област (по подразбиране)
+      line: Само контур
+      both: Запълнена област с контур
+  graph.deco_ceiling.fill_color: "Цвят на запълването. По подразбиране #a02020."
+  graph.deco_ceiling.border: Контур за стиловете line и both.
+  graph.deco_ceiling.border.color: Цвят на контура.
+  graph.deco_ceiling.border.thickness: Дебелина в пиксели, от 1 до 16. По подразбиране 2.
+  graph.axes: Линии на мрежата, деления и надписи на осите.
+  graph.axes.show_grid: Рисува линии на мрежата. По подразбиране false.
+  graph.axes.grid_color: "Цвят на мрежата. По подразбиране #444."
+  graph.axes.grid_thickness: Дебелина на мрежата, от 1 до 8. По подразбиране 1.
+  graph.axes.grid_interval: Разстояние между линиите.
+  graph.axes.grid_interval.time: Секунди между вертикалните линии, от 30 до 3600. По подразбиране 300.
+  graph.axes.grid_interval.depth: Метри между хоризонталните линии, от 1 до 100. По подразбиране 10.
+  graph.axes.depth_axis: Деления и надпис на оста на дълбочината.
+  graph.axes.depth_axis.label: Текст под деленията на дълбочината.
+  $defs.axisLabelFont.name: Име на шрифт за съвместимост. Текстът на графиката винаги е Arial.
+  $defs.axisLabelFont.size: Размер в пиксели, от 6 до 40. По подразбиране 16.
+  $defs.axisLabelFont.color: Цвят на текста като CSS цвят.
+  graph.axes.depth_axis.label_font: Шрифт на надписите. По подразбиране 16 px.
+  graph.axes.depth_axis.show_ticks: Рисува деления на дълбочината. По подразбиране false.
+  graph.axes.depth_axis.tick_interval: Дълбочина между деленията в m или ft, от 1 до 100. По подразбиране 10.
+  graph.axes.depth_axis.tick_color: Цвят на деленията. По подразбиране бял.
+  graph.axes.time_axis: Деления и надпис на оста на времето.
+  graph.axes.time_axis.label: Текст под деленията на времето.
+  graph.axes.time_axis.label_font: Шрифт на надписите. По подразбиране 16 px.
+  graph.axes.time_axis.show_ticks: Рисува деления на времето. По подразбиране false.
+  graph.axes.time_axis.tick_interval: Секунди между деленията, от 30 до 3600. По подразбиране 300.
+  graph.axes.time_axis.tick_format:
+    description: Формат на надписите.
+    values:
+      "mm:ss": Минути и секунди (по подразбиране)
+      mm: Цели минути
+      seconds: Секунди
+  graph.axes.time_axis.tick_color: Цвят на деленията. По подразбиране бял.
+  items: До 150 текстови елемента или елемента с данни върху кадъра.
+  $defs.itemType:
+    description: "Вид елемент: text рисува постоянен текст, data рисува етикет и стойност."
+    values:
+      text: Постоянен текст
+      data: Етикет и стойност от гмуркането
+  $defs.dataItem.field: Стойност за показване. Вижте групата полета с данни.
+  $defs.dataItem.compute: "Текст с {поле} или {поле:формат}. Формати: 2f за знаци след запетаята, 02% за процент с водещи нули. Заменя field."
+  $defs.dataItem.label: Етикет, рисуван на label_position. Използвайте "" за без етикет.
+  $defs.dataItem.label_position: Горна лява позиция на етикета.
+  $defs.dataItem.data_position: Горна лява позиция на стойността.
+  $defs.dataItem.label_font: Шрифт на етикета. Липсващите свойства идват от default_label_font.
+  $defs.dataItem.data_font: Шрифт на стойността. Липсващите свойства идват от default_data_font.
+  $defs.dataItem.unit: Единица след стойността. Дълбочина, налягане и температура преминават към ft, psi или °F при имперски единици.
+  $defs.dataItem.precision: Знаци след запетаята, от 0 до 8. Без него температурата е с един знак, а другите числа до два.
+  $defs.dataItem.fahrenheit_precision: Знаци след запетаята за температура в °F. Иначе се използва precision.
+  $defs.dataItem.fallback: Текст при липсваща стойност. По подразбиране —.
+  $defs.textItem.text: Постоянен текст за рисуване.
+  $defs.textItem.position: Горна лява позиция на текста.
+  $defs.textItem.font: Шрифт за този текст. Липсващите свойства идват от default_label_font.
+fields:
+  time: Изминало време на гмуркането във формат м:сс.
+  depth: Текуща дълбочина в метри или във футове при имперски единици.
+  temperature: Температура на водата в °C или °F при имперски единици. Един знак след запетаята, ако няма precision.
+  stop_depth: Дълбочина на декомпресионния престой от компютъра.
+  stop_time: Време на декомпресионния престой в минути.
+  ndl: Бездекомпресионен лимит в минути.
+  tts: Време до повърхността в минути.
+  fractionO2: Дял на кислорода в сместа, от 0 до 1. Използвайте {fractionO2:02%} в compute за процент.
+  fractionHe: Дял на хелия в сместа, от 0 до 1.
+  "pressure[{i}]": Налягане в бутилка {n} в бара или psi при имперски единици.
+  "ppo2_sensors[{i}]": Парциално налягане от кислороден сензор {n}.
+snippets:
+  temperature:
+    name: Температура
+    description: Елемент с температура на водата, един знак и цели °F.
+  depth:
+    name: Дълбочина
+    description: Елемент с текуща дълбочина.
+  dive_time:
+    name: Време
+    description: Елемент с изминало време.
+  ndl:
+    name: NDL
+    description: Елемент с бездекомпресионен лимит.
+  tank_pressure:
+    name: Налягане в бутилка
+    description: Елемент с налягането в първата бутилка.
+  gas_mix:
+    name: Смес
+    description: Елемент с процентите O2/He.
+  text:
+    name: Текст
+    description: Постоянен текстов елемент.
+  units:
+    name: Единици
+    description: Блок с имперски единици.
+  gas_changes:
+    name: Смяна на смес
+    description: Маркери за смяна на сместа в графиката.
+  deco_ceiling:
+    name: Декомпресионен таван
+    description: Декомпресионен таван в графиката.
+  axes:
+    name: Оси
+    description: Мрежа и деления на осите в графиката.

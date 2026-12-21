@@ -1,0 +1,123 @@
+# Reference snippets. Bulgarian names and descriptions are in template.bg.yaml under snippets.<id>.
+# Item snippets start with "- " and go into items; other snippets go into their parent mapping.
+- id: temperature
+  name: Temperature
+  description: Data item with water temperature, one decimal and whole °F.
+  body: |-
+    - type: data
+      field: temperature
+      label: "TEMP"
+      label_position: { x: 20, y: 20 }
+      data_position: { x: 20, y: 45 }
+      unit: "°C"
+      precision: 1
+      fahrenheit_precision: 0
+
+- id: depth
+  name: Depth
+  description: Data item with current depth.
+  body: |-
+    - type: data
+      field: depth
+      label: "DEPTH"
+      label_position: { x: 20, y: 20 }
+      data_position: { x: 20, y: 45 }
+      unit: "m"
+      precision: 1
+
+- id: dive_time
+  name: Dive time
+  description: Data item with elapsed dive time.
+  body: |-
+    - type: data
+      field: time
+      label: "TIME"
+      label_position: { x: 20, y: 20 }
+      data_position: { x: 20, y: 45 }
+
+- id: ndl
+  name: NDL
+  description: Data item with the no-decompression limit.
+  body: |-
+    - type: data
+      field: ndl
+      label: "NDL"
+      label_position: { x: 20, y: 20 }
+      data_position: { x: 20, y: 45 }
+      precision: 0
+
+- id: tank_pressure
+  name: Tank pressure
+  description: Data item with the first tank pressure.
+  body: |-
+    - type: data
+      field: pressure[0]
+      label: "TANK"
+      label_position: { x: 20, y: 20 }
+      data_position: { x: 20, y: 45 }
+      unit: "bar"
+      precision: 0
+
+- id: gas_mix
+  name: Gas mix
+  description: Data item showing O2/He percentages.
+  body: |-
+    - type: data
+      compute: "{fractionO2:02%}/{fractionHe:02%}"
+      label: "O2/HE"
+      label_position: { x: 20, y: 20 }
+      data_position: { x: 20, y: 45 }
+
+- id: text
+  name: Text
+  description: Fixed text item.
+  body: |-
+    - type: text
+      text: "OC"
+      position: { x: 20, y: 20 }
+
+- id: units
+  name: Units
+  description: Imperial units block.
+  body: |-
+    units:
+      depth: ft
+      pressure: psi
+      temperature: F
+
+- id: gas_changes
+  name: Gas changes
+  description: Gas change markers for the profile graph.
+  body: |-
+    gas_changes:
+      show: true
+      show_labels: true
+      marker: { color: "#FFFFFF", size: 20, icon: "▲" }
+      label_font: { size: 14, color: "#FFFF00" }
+      label_position: above
+
+- id: deco_ceiling
+  name: Deco ceiling
+  description: Decompression ceiling for the profile graph.
+  body: |-
+    deco_ceiling:
+      show: true
+      style: both
+      fill_color: "#A02020"
+      border: { color: "#A02020", thickness: 2 }
+
+- id: axes
+  name: Axes
+  description: Grid and axis ticks for the profile graph.
+  body: |-
+    axes:
+      show_grid: true
+      grid_color: "#444444"
+      grid_interval: { time: 300, depth: 10 }
+      depth_axis:
+        show_ticks: true
+        tick_interval: 10
+      time_axis:
+        show_ticks: true
+        tick_interval: 600
+        tick_format: mm

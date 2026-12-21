@@ -1,0 +1,588 @@
+# ScubaOverlay template schema (JSON Schema draft 2020-12), the single source for editor
+# validation, completion and the reference. English help lives here; Bulgarian help is in
+# template.bg.yaml and snippets in template.snippets.yaml, keyed by the ids described there.
+#
+# Editor-only annotations (ignored by standard validators):
+#   x-groups        reference group order and English names (root only)
+#   x-group         reference group; children inherit it
+#   x-insert        value inserted when a property is completed
+#   x-format        color, image, field or compute; checked by the editor's contextual rules
+#   x-integer       "warning": whole numbers are recommended but fractions still render
+#   x-axis          coordinate checked against the frame width (x) or height (y), warnings only
+#   x-enum-help     English description of each enum value
+#   x-discriminator property that selects an item variant from oneOf
+#   x-catalog       pointer to the data field catalog
+#   x-name, x-common  display name and usual count of an indexed field
+# The first entry of examples is shown in the reference with its YAML formatting.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: urn:scubaoverlay:template-schema
+title: ScubaOverlay template
+description: Dive overlay template. A template is a YAML mapping with a frame size and either instrument items or a depth profile graph. Unknown properties are ignored by the renderer; keys starting with x- or x_ are reserved for extensions.
+x-groups:
+  frame: Frame and background
+  fonts: Fonts
+  units: Units
+  items: Items
+  fields: Data fields
+  graph: Profile graph
+  axes: Graph grid and axes
+  snippets: Snippets
+type: object
+required: [width, height]
+anyOf:
+  - required: [items]
+    properties:
+      items:
+        type: array
+        minItems: 1
+  - required: [graph]
+    properties:
+      graph:
+        type: object
+        minProperties: 1
+properties:
+  template_name:
+    description: Name shown in the template menu.
+    x-group: frame
+    type: string
+    examples: ["My overlay"]
+  width:
+    description: Frame width in pixels, an integer from 2 to 1920. Required.
+    x-group: frame
+    type: integer
+    minimum: 2
+    maximum: 1920
+    examples: [750]
+  height:
+    description: Frame height in pixels, an integer from 2 to 1920. Required.
+    x-group: frame
+    type: integer
+    minimum: 2
+    maximum: 1920
+    examples: [600]
+  background_color:
+    description: "Frame color when there is no background image. #00FF00 works for chroma keying."
+    x-group: frame
+    type: string
+    x-format: color
+    examples: ["#00FF00"]
+  background_image:
+    description: Local PNG, JPEG or WebP file name, or a direct HTTPS URL that needs approval during import.
+    x-group: frame
+    type: string
+    x-format: image
+    examples: ["perdix.png"]
+  chroma_color:
+    description: "Color behind transparent parts of the background image. Default #00ff00."
+    x-group: frame
+    type: string
+    x-format: color
+    examples: ["#00FF00"]
+  default_label_font:
+    $ref: "#/$defs/itemFont"
+    description: Default font for labels and text items.
+    examples: [{ name: "Arial Bold", size: 20, color: "#00BAEF" }]
+  default_data_font:
+    $ref: "#/$defs/itemFont"
+    description: Default font for data values.
+    examples: [{ name: "Arial Bold", size: 42, color: "#FFFFFF" }]
+  units:
+    description: Force imperial units for data items even when metric output is selected.
+    x-group: units
+    type: object
+    examples:
+      - depth: ft
+        pressure: psi
+        temperature: F
+    properties:
+      depth:
+        description: Depth and stop depth unit.
+        type: string
+        enum: [m, ft]
+        x-enum-help: { m: Metres, ft: Feet }
+        examples: [ft]
+      pressure:
+        description: Tank pressure unit. Oxygen partial pressure is unaffected.
+        type: string
+        enum: [bar, psi]
+        x-enum-help: { bar: Bar, psi: Pounds per square inch }
+        examples: [psi]
+      temperature:
+        description: Temperature unit.
+        type: string
+        enum: [C, F]
+        x-enum-help: { C: Celsius, F: Fahrenheit }
+        examples: [F]
+  items:
+    description: Up to 150 text or data items drawn over the frame.
+    x-group: items
+    type: [array, "null"]
+    maxItems: 150
+    items:
+      $ref: "#/$defs/item"
+    examples:
+      - - type: data
+          field: depth
+  graph:
+    description: Depth profile graph. Used when the template has no items.
+    x-group: graph
+    type: object
+    examples:
+      - position: { x: 50, y: 40 }
+        width: 700
+        height: 220
+    properties:
+      position:
+        $ref: "#/$defs/position"
+        description: Top-left corner of the plotting area. Default 65, 68.
+        examples: [{ x: 50, y: 40 }]
+        default: { x: 65, y: 68 }
+      width:
+        description: Plot width in pixels, up to the frame width.
+        type: number
+        minimum: 1
+        maximum: 1920
+        examples: [700]
+      height:
+        description: Plot height in pixels, up to the frame height.
+        type: number
+        minimum: 1
+        maximum: 1920
+        examples: [220]
+      line:
+        description: Profile line style.
+        type: object
+        examples:
+          - color: "#00D4FF"
+            thickness: 4
+        properties:
+          color:
+            description: "Profile line color. Default #80b9cf."
+            type: string
+            x-format: color
+            examples: ["#00D4FF"]
+          thickness:
+            description: Line thickness in pixels, 1 to 16. Default 3.
+            type: number
+            minimum: 1
+            maximum: 16
+            examples: [4]
+      indicator:
+        description: Dot that marks the current time.
+        type: object
+        examples:
+          - color: "#FF4500"
+            size: 8
+        properties:
+          color:
+            description: "Indicator color. Default #ffcb74."
+            type: string
+            x-format: color
+            examples: ["#FF4500"]
+          size:
+            description: Indicator radius in pixels, 1 to 30. Default 7.
+            type: number
+            minimum: 1
+            maximum: 30
+            examples: [8]
+      gas_changes:
+        description: Markers where the breathing gas changes.
+        type: object
+        examples:
+          - show: true
+            show_labels: true
+            label_position: above
+        properties:
+          show:
+            description: Draw gas change markers. Default false.
+            type: boolean
+            examples: [true]
+          show_labels:
+            description: Draw the O2/He mix next to each marker. Default true.
+            type: boolean
+            examples: [true]
+          marker:
+            description: Marker glyph style.
+            type: object
+            examples: [{ color: "#FFFFFF", size: 20, icon: "▲" }]
+            properties:
+              color:
+                description: Marker color. Default white.
+                type: string
+                x-format: color
+                examples: ["#FFFFFF"]
+              size:
+                description: Marker size in pixels, 6 to 40. Default 20.
+                type: number
+                minimum: 6
+                maximum: 40
+                examples: [20]
+              icon:
+                description: Unicode glyph such as ▲, ▼, ● or ◆. Default ▲.
+                type: string
+                examples: ["▲"]
+              font:
+                description: Font name, kept for compatibility. Markers use Arial.
+                type: string
+                examples: [Arial]
+          label_font:
+            $ref: "#/$defs/gasLabelFont"
+            description: Gas label font. Default yellow, 14 px.
+            examples: [{ size: 14, color: "#FFFF00" }]
+          label_position:
+            description: Label placement relative to the marker.
+            type: string
+            enum: [above, below]
+            x-enum-help: { above: Above the marker (default), below: Below the marker }
+            examples: [above]
+      deco_ceiling:
+        description: Computer-reported decompression ceiling.
+        type: object
+        examples:
+          - show: true
+            style: filled
+            fill_color: "#A02020"
+        properties:
+          show:
+            description: Draw the ceiling when the log has stops. Default false.
+            type: boolean
+            examples: [true]
+          style:
+            description: Ceiling drawing style.
+            type: string
+            enum: [filled, line, both]
+            x-enum-help: { filled: Shaded area (default), line: Border line only, both: Shaded area with border }
+            examples: [filled]
+          fill_color:
+            description: "Fill color. Default #a02020."
+            type: string
+            x-format: color
+            examples: ["#A02020"]
+          border:
+            description: Border used by the line and both styles.
+            type: object
+            examples: [{ color: "#A02020", thickness: 2 }]
+            properties:
+              color:
+                description: Border color.
+                type: string
+                x-format: color
+                examples: ["#A02020"]
+              thickness:
+                description: Border thickness in pixels, 1 to 16. Default 2.
+                type: number
+                minimum: 1
+                maximum: 16
+                examples: [2]
+      axes:
+        description: Grid lines, ticks and axis labels.
+        x-group: axes
+        type: object
+        examples:
+          - show_grid: true
+            grid_interval: { time: 300, depth: 10 }
+        properties:
+          show_grid:
+            description: Draw grid lines. Default false.
+            type: boolean
+            examples: [true]
+          grid_color:
+            description: "Grid color. Default #444."
+            type: string
+            x-format: color
+            examples: ["#444444"]
+          grid_thickness:
+            description: Grid line thickness, 1 to 8. Default 1.
+            type: number
+            minimum: 1
+            maximum: 8
+            examples: [1]
+          grid_interval:
+            description: Grid spacing.
+            type: object
+            examples: [{ time: 300, depth: 10 }]
+            properties:
+              time:
+                description: Seconds between vertical lines, 30 to 3600. Default 300.
+                type: number
+                minimum: 30
+                maximum: 3600
+                examples: [300]
+              depth:
+                description: Metres between horizontal lines, 1 to 100. Default 10.
+                type: number
+                minimum: 1
+                maximum: 100
+                examples: [10]
+            x-insert: "{ time: 300, depth: 10 }"
+          depth_axis:
+            description: Depth axis ticks and label.
+            type: object
+            examples:
+              - show_ticks: true
+                tick_interval: 10
+            properties:
+              label:
+                description: Text below the depth ticks.
+                type: [string, "null"]
+                examples: ["Depth (m)"]
+              label_font:
+                $ref: "#/$defs/axisLabelFont"
+                description: Tick label font. Default 16 px.
+                examples: [{ size: 18, color: "#FFFFFF" }]
+              show_ticks:
+                description: Draw depth ticks. Default false.
+                type: boolean
+                examples: [true]
+              tick_interval:
+                description: Depth between ticks in m or ft, 1 to 100. Default 10.
+                type: number
+                minimum: 1
+                maximum: 100
+                examples: [10]
+              tick_color:
+                description: Tick color. Default white.
+                type: string
+                x-format: color
+                examples: ["#FFFFFF"]
+          time_axis:
+            description: Time axis ticks and label.
+            type: object
+            examples:
+              - show_ticks: true
+                tick_interval: 600
+                tick_format: mm
+            properties:
+              label:
+                description: Text below the time ticks.
+                type: [string, "null"]
+                examples: ["Time"]
+              label_font:
+                $ref: "#/$defs/axisLabelFont"
+                description: Tick label font. Default 16 px.
+                examples: [{ size: 18, color: "#FFFFFF" }]
+              show_ticks:
+                description: Draw time ticks. Default false.
+                type: boolean
+                examples: [true]
+              tick_interval:
+                description: Seconds between ticks, 30 to 3600. Default 300.
+                type: number
+                minimum: 30
+                maximum: 3600
+                examples: [600]
+              tick_format:
+                description: Tick label format.
+                type: string
+                enum: ["mm:ss", mm, seconds]
+                x-enum-help: { "mm:ss": Minutes and seconds (default), mm: Whole minutes, seconds: Seconds }
+                examples: ["mm:ss"]
+              tick_color:
+                description: Tick color. Default white.
+                type: string
+                x-format: color
+                examples: ["#FFFFFF"]
+$defs:
+  position:
+    type: object
+    properties:
+      x:
+        description: Horizontal pixel position from the left edge.
+        type: number
+        x-axis: x
+        examples: [120]
+      y:
+        description: Vertical pixel position of the top of the text from the top edge.
+        type: number
+        x-axis: "y"
+        examples: [200]
+    x-insert: "{ x: 0, y: 0 }"
+  itemFont:
+    x-group: fonts
+    type: object
+    properties:
+      name:
+        description: Font name. A name containing “Bold” draws bold Arial; other names draw regular Arial.
+        type: string
+        examples: ["Arial Bold"]
+      size:
+        description: Font size in pixels, 6 to 180. Default 26.
+        type: number
+        minimum: 6
+        maximum: 180
+        examples: [42]
+      color:
+        description: Text color as a CSS color, usually hex. Default white.
+        type: string
+        x-format: color
+        examples: ["#FFFFFF"]
+      width_scale:
+        description: Horizontal stretch from 0.25 to 2. Values below 1 condense the text. Default 1.
+        type: number
+        minimum: 0.25
+        maximum: 2
+        examples: [0.6]
+    x-insert: "{ name: Arial, size: 26, color: \"#FFFFFF\" }"
+  gasLabelFont:
+    type: object
+    properties:
+      name:
+        description: Font name, kept for compatibility. Graph text always uses Arial.
+        type: string
+        examples: [Arial]
+      size:
+        description: Font size in pixels, 6 to 40. Default 14.
+        type: number
+        minimum: 6
+        maximum: 40
+        examples: [14]
+        default: 14
+      color:
+        description: Text color as a CSS color.
+        type: string
+        x-format: color
+        examples: ["#FFFFFF"]
+    x-insert: "{ name: Arial, size: 14, color: \"#FFFFFF\" }"
+  axisLabelFont:
+    type: object
+    properties:
+      name:
+        description: Font name, kept for compatibility. Graph text always uses Arial.
+        type: string
+        examples: [Arial]
+      size:
+        description: Font size in pixels, 6 to 40. Default 16.
+        type: number
+        minimum: 6
+        maximum: 40
+        examples: [16]
+        default: 16
+      color:
+        description: Text color as a CSS color.
+        type: string
+        x-format: color
+        examples: ["#FFFFFF"]
+    x-insert: "{ name: Arial, size: 16, color: \"#FFFFFF\" }"
+  item:
+    x-discriminator: type
+    oneOf:
+      - $ref: "#/$defs/dataItem"
+      - $ref: "#/$defs/textItem"
+  dataItem:
+    type: object
+    required: [type]
+    properties:
+      type:
+        $ref: "#/$defs/itemType"
+        const: data
+      field:
+        $ref: "#/$defs/fieldName"
+        description: Reading to display. See the data fields group.
+        examples: [depth]
+      compute:
+        description: "Text with {field} or {field:format} placeholders. Formats: 2f for decimals, 02% for a padded percentage. Replaces field."
+        type: string
+        x-format: compute
+        examples: ["{fractionO2:02%}/{fractionHe:02%}"]
+      label:
+        description: Label drawn at label_position. Use "" for none.
+        type: [string, "null"]
+        examples: ["DEPTH"]
+      label_position:
+        $ref: "#/$defs/position"
+        description: Top-left position of the label.
+        examples: [{ x: 180, y: 200 }]
+      data_position:
+        $ref: "#/$defs/position"
+        description: Top-left position of the value.
+        examples: [{ x: 180, y: 220 }]
+      label_font:
+        $ref: "#/$defs/itemFont"
+        description: Label font. Missing properties come from default_label_font.
+        examples: [{ size: 20, color: "#00BAEF" }]
+      data_font:
+        $ref: "#/$defs/itemFont"
+        description: Value font. Missing properties come from default_data_font.
+        examples: [{ size: 90, width_scale: 0.51, color: "#a9e3ce" }]
+      unit:
+        description: Unit text after the value. Depth, pressure and temperature units switch to ft, psi or °F with imperial output.
+        type: string
+        examples: ["m"]
+      precision:
+        description: Decimal places, 0 to 8. Without it temperature shows one decimal and other numbers up to two.
+        type: number
+        x-integer: warning
+        minimum: 0
+        maximum: 8
+        examples: [1]
+      fahrenheit_precision:
+        description: Decimal places for temperature shown in °F. Falls back to precision.
+        type: number
+        x-integer: warning
+        minimum: 0
+        maximum: 8
+        examples: [0]
+      fallback:
+        description: Text shown when the reading is missing. Default —.
+        type: string
+        examples: ["--"]
+  textItem:
+    type: object
+    required: [type]
+    properties:
+      type:
+        $ref: "#/$defs/itemType"
+        const: text
+      text:
+        description: Fixed text to draw.
+        type: string
+        examples: ["CC"]
+      position:
+        $ref: "#/$defs/position"
+        description: Top-left position of the text.
+        examples: [{ x: 180, y: 400 }]
+      font:
+        $ref: "#/$defs/itemFont"
+        description: Font for this text. Missing properties come from default_label_font.
+        examples: [{ name: "Arial Bold", size: 42, color: "#FFFFFF" }]
+  itemType:
+    description: "Item kind: text draws fixed text, data draws a label and a reading."
+    type: string
+    enum: [text, data]
+    x-enum-help: { text: Fixed text, data: Label and dive reading }
+    examples: [text]
+  fieldName:
+    type: string
+    x-format: field
+    x-catalog: "#/$defs/knownField"
+  knownField:
+    description: Data fields understood by the renderer. Indexed tank pressures and oxygen sensors accept any index; the listed count is what logs usually report.
+    anyOf:
+      - const: time
+        description: Elapsed dive time as m:ss.
+      - const: depth
+        description: Current depth in metres, or feet with imperial units.
+      - const: temperature
+        description: Water temperature in °C, or °F with imperial units. One decimal unless precision is set.
+      - const: stop_depth
+        description: Decompression stop depth reported by the computer.
+      - const: stop_time
+        description: Decompression stop time in minutes.
+      - const: ndl
+        description: No-decompression limit in minutes.
+      - const: tts
+        description: Time to surface in minutes.
+      - const: fractionO2
+        description: Oxygen fraction of the breathing gas, 0 to 1. Use {fractionO2:02%} in compute for a percentage.
+      - const: fractionHe
+        description: Helium fraction of the breathing gas, 0 to 1.
+      - type: string
+        pattern: ^pressure\[([0-9]+)\]$
+        x-name: pressure[{i}]
+        x-common: 4
+        description: Tank {n} pressure in bar, or psi with imperial units.
+      - type: string
+        pattern: ^ppo2_sensors\[([0-9]+)\]$
+        x-name: ppo2_sensors[{i}]
+        x-common: 3
+        description: Oxygen sensor {n} partial pressure.

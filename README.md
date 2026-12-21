@@ -21,7 +21,7 @@ Turn a dive-computer log into a video overlay for your dive footage. Choose a Pe
 - **Depth profiles.** Choose Simple or Full. Scrub the dive and see the current position. The Full layout adds a grid, gas-change markers, and logged stop-depth shading.
 - **Overlay export.** Save a PNG or export a full dive or selected segment as an H.264 MP4. Choose metric or imperial display units and an export rate from 1 to 30 fps.
 - **Camera matching.** Drag in an MP4 or MOV to suggest a dive segment from its recording timestamp, with an editable clock correction.
-- **Custom layouts.** Import your own YAML and optional background image alongside the built-in templates.
+- **Template editor.** Start from an existing layout, edit YAML with a live preview and download a reusable YAML or ZIP file.
 
 ## Run locally
 
@@ -58,7 +58,21 @@ When a clip lacks a recording timestamp, the app uses the file date as an estima
 
 ## Use a custom template
 
-Expand **Import a custom template**. Select the YAML and any image it references together. Use the existing filename in `background_image`, such as `perdix.png`. The imported layout appears in the template menu alongside the bundled ones.
+Open the **Template editor** to work on a copy of the selected layout. Use **Choose a template…** to load a preset, your custom template or a blank starter immediately. For example, choose Shearwater Perdix AI · OC, find `label: DEPTH` and change it to `label: DEPTH (m)`. The preview uses your dive or the bundled sample. If the layout or background cannot render, an error replaces the preview until you fix it. **Download YAML** always saves the current text, including incomplete edits.
+
+The code editor has line numbers, YAML colours and indentation that follows mapping keys and list items. Problems are underlined in place, marked in the gutter and listed below the editor with their line and column. Select one to jump to it. Errors, such as a malformed colour, an unsupported item type or a missing width, hide the preview and disable **Use in generator**. Warnings, such as an unknown key or a position outside the frame, keep the preview. Keys that start with `x-` or `x_` are treated as your own extensions and are not flagged.
+
+Press Ctrl+Space, or select **Suggest** on a touch screen, for properties, data fields and allowed values at the cursor. **Template reference** lists every supported property and field with a description and a copyable example. Its snippets, such as Temperature, insert a complete item at the cursor, and one undo removes it. Tab moves to the next control. Use Ctrl+] and Ctrl+[ (⌘ on Mac) to change indentation.
+
+The editor remembers one draft in this browser, including incomplete edits. It warns before replacing edited work. **Use in generator** applies the layout to the custom template slot. Download a copy to keep it outside browser storage or move it to another device.
+
+| Background | Default download | How to reopen it |
+| --- | --- | --- |
+| None or built-in | YAML | Open the YAML alone. The app recognizes bundled names such as `templates/perdix.png`. |
+| Your own image | ZIP | Open the ZIP directly. It includes the YAML and image. |
+| HTTPS link | YAML | Approve the image download when needed. |
+
+For a self-contained copy with a built-in or downloaded background, choose the portable ZIP option. To use an existing file without editing, expand **Import a custom template** and select the ZIP, YAML, or YAML and matching local image together. The imported layout appears alongside the bundled templates.
 
 You can also import the YAML alone when it points to a direct HTTPS image URL.
 
@@ -69,6 +83,12 @@ background_image: https://example.com/images/perdix.png
 The app asks before contacting the image host, which can see your IP address. It sends no cookies or referrer. Use a PNG, JPEG or WebP up to 5 MB and 4096 × 4096 pixels. The server must allow cross-origin requests (CORS) for other origins. Redirects are blocked and downloads time out after 10 seconds. If the download fails or you prefer to stay offline, select the YAML and a local image with the same filename together. Local files take priority. The browser saves the image with the template for future visits. Reimport the YAML to refresh it.
 
 Set `precision` on a data item to control decimal places, and `fahrenheit_precision` on a temperature item to override precision in Fahrenheit (the Perdix OC template uses zero). Font settings also support `width_scale` for narrower or wider glyphs. The original Python project has detailed guides for the base layout fields. [Instrument templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/template-guide.md) · [Profile templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/profile-template-guide.md)
+
+### Check a template in another editor
+
+The built-in editor checks your template as you type. If you prefer to work elsewhere, you can associate your template files with the JSON Schema generated by `npm run build`. Look for `dist/template.schema.json` in the project directory. Choose a tool that supports JSON Schema draft 2020-12. Your templates stay in YAML.
+
+The portable schema checks the structure, item types and numeric limits. For example, it requires integer frame dimensions from 2 to 1920 pixels. Open the template in ScubaOverlay Web to check the rendered result, background availability, colors and positions relative to the canvas. The editor also warns about unrecognized properties so you can catch typos.
 
 ## Browser and export help
 
@@ -91,7 +111,9 @@ MP4 export needs a trusted HTTPS connection or desktop `localhost`. A phone conn
 
 ## Build and contribute
 
-Run `npm run build` to generate the static site in `dist/`. For repository instructions and tests, see [AGENTS.md](AGENTS.md).
+Run `npm run build` to generate the static site and portable schema in `dist/`. To generate just the schema, run `node scripts/build-schema.mjs`.
+
+The [YAML schema](src/schema/template.schema.yaml) defines the properties, limits, English descriptions and examples used by validation, autocomplete and the template reference. The editor also reads [Bulgarian help](src/schema/template.bg.yaml) and [insertable snippets](src/schema/template.snippets.yaml). Edit these source files and rebuild to refresh the generated JSON. See [AGENTS.md](AGENTS.md) for maintenance and testing instructions.
 
 ## Embed in another site
 
@@ -112,7 +134,7 @@ const container = document.getElementById('dive-overlay');
 if (container) mount(container, { language: 'bg' });
 ```
 
-The app defaults to English (`en`). Pass `bg` for the Bulgarian interface. For a local preview of the translated controls, open `http://localhost:5173/?lang=bg`. The package bundles the templates, images, and sample dive through Vite. Browser-side MP4 export requires a secure context, such as a trusted HTTPS deployment or desktop localhost.
+The app defaults to English (`en`). Pass `bg` for the Bulgarian interface. For a local preview of the translated controls, open `http://localhost:5173/?lang=bg`. Vite bundles the templates, images and sample dive. The editor loads its schema from the packaged YAML files on first use. The host needs no separate schema URL or generation step. Browser-side MP4 export requires a secure context, such as a trusted HTTPS deployment or desktop localhost.
 
 Set CSS custom properties on the container to match the host theme.
 
