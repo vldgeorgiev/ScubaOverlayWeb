@@ -8,6 +8,7 @@ export class LocalizedError extends Error {
 const bulgarian:Record<string,string>={
   'Dive overlay preview':'Преглед на графиката',
   'Dive time':'Време на гмуркане',
+  'All processing happens in your browser. Your files and dive data are never sent to a server.':'Всичко се обработва в браузъра ви. Файловете и данните от гмуркането ви не се изпращат към сървър.',
   'Dive log':'Лог на гмуркането',
   'Drop a dive log here or choose a file':'Дръпнете лог тук или изберете файл',
   'Load sample dive':'Заредете примерно гмуркане',

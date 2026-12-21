@@ -1,6 +1,6 @@
 {
   "name": "scubaoverlayweb",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "",
   "scripts": {
     "test": "node --experimental-strip-types scripts/schema-smoke.mjs && node scripts/schema-validator.mjs && node scripts/smoke.mjs",
