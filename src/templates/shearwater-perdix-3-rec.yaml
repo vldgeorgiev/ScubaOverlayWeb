@@ -1,7 +1,7 @@
 template_name: Shearwater Perdix 3 · Rec
 width: 808
 height: 726
-background_image: templates/perdix-3.png
+background_image: templates/shearwater-perdix-3.png
 chroma_color: "#00FF00"
 
 default_label_font: { name: Arial, size: 40, width_scale: 0.75, color: "#49BCE7" }

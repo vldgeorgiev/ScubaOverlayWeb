@@ -68,7 +68,7 @@ The editor remembers one draft in this browser, including incomplete edits. It w
 
 | Background | Default download | How to reopen it |
 | --- | --- | --- |
-| None or built-in | YAML | Open the YAML alone. The app recognizes bundled names such as `templates/perdix.png`. |
+| None or built-in | YAML | Open the YAML alone. The app recognizes bundled names such as `templates/shearwater-perdix.png`. |
 | Your own image | ZIP | Open the ZIP directly. It includes the YAML and image. |
 | HTTPS link | YAML | Approve the image download when needed. |
 
@@ -77,7 +77,7 @@ For a self-contained copy with a built-in or downloaded background, choose the p
 You can also import the YAML alone when it points to a direct HTTPS image URL.
 
 ```yaml
-background_image: https://example.com/images/perdix.png
+background_image: https://example.com/images/shearwater-perdix.png
 ```
 
 The app asks before contacting the image host, which can see your IP address. It sends no cookies or referrer. Use a PNG, JPEG or WebP up to 5 MB and 4096 × 4096 pixels. The server must allow cross-origin requests (CORS) for other origins. Redirects are blocked and downloads time out after 10 seconds. If the download fails or you prefer to stay offline, select the YAML and a local image with the same filename together. Local files take priority. The browser saves the image with the template for future visits. Reimport the YAML to refresh it.

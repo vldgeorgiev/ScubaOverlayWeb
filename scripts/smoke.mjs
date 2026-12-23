@@ -117,7 +117,7 @@ try {
   const size=await page.evaluate(()=>document.documentElement.scrollWidth);
   assert(size<=await page.evaluate(()=>innerWidth));
   for(const [id,name,w,h] of [
-    ['perdix-oc','perdix-ai-oc-tech',750,600],['perdix-cc','perdix-ai-cc-tech',750,600],
+    ['perdix-oc','shearwater-perdix-ai-oc-tech',750,600],['perdix-cc','shearwater-perdix-ai-cc-tech',750,600],
     ['symbios-oc','halcyon-symbios-oc',800,536],
     ['nerd-2-ccr','shearwater-nerd-2-ccr',640,640],['perdix-3-rec','shearwater-perdix-3-rec',808,726],
     ['profile-simple','profile-simple',800,300],['profile-full','profile-full',800,300],
@@ -370,7 +370,7 @@ items:
       if(await remoteBitmap(oversized).then(()=>true,()=>false)) throw Error('Oversized '+type);
     }
   });
-  const png=await readFile('src/templates/perdix.png');
+  const png=await readFile('src/templates/shearwater-perdix.png');
   const remote=(address)=>({
     name:'remote.yaml',mimeType:'text/yaml',
     buffer:Buffer.from('width: 320\nheight: 200\nitems: [{type: text, text: Test}]\nbackground_image: '+address),

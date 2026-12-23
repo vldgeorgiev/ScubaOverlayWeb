@@ -1,21 +1,21 @@
-import perdix3Url from './templates/perdix-3.png?url';
+import perdix3Url from './templates/shearwater-perdix-3.png?url';
 import perdix3Rec from './templates/shearwater-perdix-3-rec.yaml?raw';
 import nerdUrl from './templates/shearwater-nerd-eyepiece.png?url';
 import nerd from './templates/shearwater-nerd-2-ccr.yaml?raw';
 import symbiosOc from './templates/halcyon-symbios-oc.yaml?raw';
-import oc from './templates/perdix-ai-oc-tech.yaml?raw';
-import cc from './templates/perdix-ai-cc-tech.yaml?raw';
+import oc from './templates/shearwater-perdix-ai-oc-tech.yaml?raw';
+import cc from './templates/shearwater-perdix-ai-cc-tech.yaml?raw';
 import simple from './templates/profile-simple.yaml?raw';
 import full from './templates/profile-full.yaml?raw';
-import perdixUrl from './templates/perdix.png?url';
+import perdixUrl from './templates/shearwater-perdix.png?url';
 import symbiosUrl from './templates/halcyon-symbios.png?url';
 import {parseTemplate} from './template';
 import {LocalizedError} from './language';
 
 // Keep the original YAML text, including comments, so the editor can copy a preset exactly.
 export const builtinSources = new Map([
-  ['perdix-oc',{name:'Shearwater Perdix AI · OC',file:'perdix-ai-oc-tech.yaml',yaml:oc}],
-  ['perdix-cc',{name:'Shearwater Perdix AI · CCR',file:'perdix-ai-cc-tech.yaml',yaml:cc}],
+  ['perdix-oc',{name:'Shearwater Perdix AI · OC Tech',file:'shearwater-perdix-ai-oc-tech.yaml',yaml:oc}],
+  ['perdix-cc',{name:'Shearwater Perdix AI · CCR',file:'shearwater-perdix-ai-cc-tech.yaml',yaml:cc}],
   ['perdix-3-rec',{name:'Shearwater Perdix 3 Rec',file:'shearwater-perdix-3-rec.yaml',yaml:perdix3Rec}],
   ['symbios-oc',{name:'Halcyon Symbios · OC',file:'halcyon-symbios-oc.yaml',yaml:symbiosOc}],
   ['nerd-2-ccr',{name:'Shearwater NERD · CCR',file:'shearwater-nerd-2-ccr.yaml',yaml:nerd}],
@@ -26,8 +26,8 @@ export const builtinSources = new Map([
 export const builtins = new Map([...builtinSources].map(([id,source])=>[id,parseTemplate(source.yaml,source.name)]));
 
 const backgrounds = new Map([
-  ['perdix-3.png',perdix3Url],
-  ['perdix.png',perdixUrl],
+  ['shearwater-perdix-3.png',perdix3Url],
+  ['shearwater-perdix.png',perdixUrl],
   ['halcyon-symbios.png',symbiosUrl],
   ['shearwater-nerd-eyepiece.png',nerdUrl],
 ]);

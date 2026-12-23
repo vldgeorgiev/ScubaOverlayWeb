@@ -16,7 +16,7 @@ from profile_graph import compile_profile_template, render_profile_frame
 from template import load_template
 
 samples = parse_dive_log(str(sample_path)).samples
-for name in ("perdix-ai-oc-tech", "perdix-ai-cc-tech", "profile-simple", "profile-full"):
+for name in ("shearwater-perdix-ai-oc-tech", "shearwater-perdix-ai-cc-tech", "profile-simple", "profile-full"):
     template = load_template(f"templates/{name}.yaml")
     size = template["width"], template["height"]
     profile = name.startswith("profile")

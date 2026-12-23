@@ -1,8 +1,8 @@
-template_name: Shearwater Perdix AI · OC
+template_name: Shearwater Perdix AI · OC Tech
 width: 750
 height: 600
 background_color: "#3c3c3c"
-background_image: "templates/perdix.png"
+background_image: "templates/shearwater-perdix.png"
 chroma_color: "#00FF00"  # bright green used where PNG is transparent
 
 default_label_font:

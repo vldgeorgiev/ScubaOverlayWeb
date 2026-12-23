@@ -166,7 +166,7 @@ try{
   });
 
   await test('background image validation uses the shared rules',()=>{
-    assert.deepEqual(errors(base+'background_image: "templates/perdix.png"\n'),[]);
+    assert.deepEqual(errors(base+'background_image: "templates/shearwater-perdix.png"\n'),[]);
     assert.deepEqual(errors(base+'background_image: "https://example.com/a.png"\n'),[]);
     assert.match(errors(base+'background_image: "http://example.com/a.png"\n')[0].message,/HTTPS/);
     assert.match(errors(base+'background_image: "https://u:p@example.com/a.png"\n')[0].message,/HTTPS/);
@@ -292,7 +292,7 @@ try{
   });
 
   await test('temperature snippet inserts after the current item with matching indent as one change',async()=>{
-    const original=await readFile(templateDir+'perdix-ai-cc-tech.yaml','utf8');
+    const original=await readFile(templateDir+'shearwater-perdix-ai-cc-tech.yaml','utf8');
     const snippet=referenceEntries('en').find(e=>e.key==='Temperature').snippet;
     const pos=at(original,'field: time');
     const change=insertSnippet(original,pos,snippet);

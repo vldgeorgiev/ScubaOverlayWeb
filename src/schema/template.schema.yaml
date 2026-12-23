@@ -71,7 +71,7 @@ properties:
     x-group: frame
     type: string
     x-format: image
-    examples: ["perdix.png"]
+    examples: ["shearwater-perdix.png"]
   chroma_color:
     description: "Color behind transparent parts of the background image. Default #00ff00."
     x-group: frame
