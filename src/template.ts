@@ -12,12 +12,26 @@ const num = (v:unknown,fallback:number,min=0,max=4096) => typeof v==='number' &&
 export const maxTemplateBytes=256_000;
 export const maxTemplateItems=150;
 
+function validateShape(item:Data){
+  const point=(value:unknown)=>Number.isFinite(obj(value).x)&&Number.isFinite(obj(value).y);
+  if(item.type==='line'&&(!point(item.start)||!point(item.end))){
+    throw Error('A line needs start and end points with numeric x and y coordinates.');
+  }
+  if(item.type==='square'&&(!point(item.position)||!num(item.size,0,1,1920))){
+    throw Error('A square needs a position with numeric x and y coordinates and a size from 1 to 1920.');
+  }
+  if(item.thickness!==undefined&&!num(item.thickness,0,1,1920)){
+    throw Error('Shape thickness must be between 1 and 1920 pixels.');
+  }
+}
+
 export function parseTemplate(source:string,name:string) {
   const config=obj(parse(source,{maxAliasCount:0}));
   const width=num(config.width,0,2,1920), height=num(config.height,0,2,1920);
   if(!Number.isInteger(width)||!Number.isInteger(height)||!width||!height) throw Error('Template width and height must be integers between 2 and 1920.');
   const items=Array.isArray(config.items)?config.items.map(obj):[];
-  if(items.length>maxTemplateItems || items.some(item=>!['text','data'].includes(str(item.type)))) throw Error('Use up to 150 text or data items.');
+  if(items.length>maxTemplateItems || items.some(item=>!['text','data','line','square'].includes(str(item.type)))) throw Error('Use up to 150 text, data, line or square items.');
+  for(const item of items) if(item.type==='line'||item.type==='square') validateShape(item);
   const graph=obj(config.graph);
   if(!items.length&&!Object.keys(graph).length) throw Error('Expected instrument items or profile graph settings.');
   const sourceInfo=backgroundSource(str(config.background_image));
@@ -67,6 +81,42 @@ function field(name:string,s:Reading|undefined,time:string):Field {
   }
 }
 
+function paintShape(ctx:CanvasRenderingContext2D,item:Data){
+  const thickness=num(item.thickness,1,1,1920);
+  ctx.save();
+  ctx.strokeStyle='#fff';
+  ctx.strokeStyle=str(item.color,'#fff');
+  if(item.type==='line'){
+    const {x:x1,y:y1}=item.start as {x:number;y:number};
+    const {x:x2,y:y2}=item.end as {x:number;y:number};
+    // Align odd-width horizontal and vertical strokes to pixel centers.
+    const dx=x1===x2&&Number.isInteger(x1)&&thickness%2===1?0.5:0;
+    const dy=y1===y2&&Number.isInteger(y1)&&thickness%2===1?0.5:0;
+    const path=new Path2D();
+    path.moveTo(x1+dx,y1+dy);
+    path.lineTo(x2+dx,y2+dy);
+    ctx.lineWidth=thickness;
+    ctx.stroke(path);
+  }else{
+    const {x,y}=item.position as {x:number;y:number};
+    const size=item.size as number;
+    if(item.fill_color){
+      ctx.fillStyle='transparent';
+      ctx.fillStyle=str(item.fill_color,'transparent');
+      ctx.fillRect(x,y,size,size);
+    }
+    // Keep the entire border inside the requested square, even at the frame edge.
+    if(thickness*2>=size){
+      ctx.fillStyle=ctx.strokeStyle;
+      ctx.fillRect(x,y,size,size);
+    }else{
+      ctx.lineWidth=thickness;
+      ctx.strokeRect(x+thickness/2,y+thickness/2,size-thickness,size-thickness);
+    }
+  }
+  ctx.restore();
+}
+
 export function paintItems(ctx:CanvasRenderingContext2D,t:Template,s:Reading|undefined,time:string,imperial:boolean) {
   const draw=(text:string,position:unknown,font:unknown,defaults:unknown)=>{
     const p=obj(position), f={...obj(defaults),...obj(font)};
@@ -87,6 +137,10 @@ export function paintItems(ctx:CanvasRenderingContext2D,t:Template,s:Reading|und
     }
   };
   for(const item of t.items){
+    if(item.type==='line'||item.type==='square'){
+      paintShape(ctx,item);
+      continue;
+    }
     if(item.type==='text'){
       draw(str(item.text),item.position,item.font,t.config.default_label_font);
       continue;

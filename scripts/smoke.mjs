@@ -124,10 +124,47 @@ try {
   await page.getByText('Import a custom template').click();
   await page.locator('#yaml').setInputFiles({
     name:'test.yml',mimeType:'text/yaml',
-    buffer:Buffer.from('width: 200\nheight: 100\nitems:\n  - type: text\n    text: Test'),
+    buffer:Buffer.from(`width: 200
+height: 100
+background_color: "#000000"
+items:
+  - {type: text, text: Test, position: {x: 140, y: 10}}
+  - {type: square, position: {x: 10, y: 10}, size: 60, thickness: 4, color: "#ff0000", fill_color: "#0000ff"}
+  - {type: line, start: {x: 0, y: 40}, end: {x: 80, y: 40}, color: "#00ff00", thickness: 6}
+  - {type: square, position: {x: 90, y: 10}, size: 40}
+  - {type: line, start: {x: 90, y: 60}, end: {x: 120, y: 90}, thickness: 4}
+`),
   });
   await page.getByText('Loaded test.yml').waitFor();
   assert.equal(await page.locator('#template').inputValue(),'custom');
+  const points=[[10,20],[30,20],[30,40],[70,20],[90,25],[105,25],[105,75]];
+  const expectedColors=[[255,0,0],[0,0,255],[0,255,0],[0,0,0],[255,255,255],[0,0,0],[255,255,255]];
+  const pixels=canvas=>canvas.evaluate((c,points)=>points.map(([x,y])=>
+    [...c.getContext('2d').getImageData(x,y,1,1).data].slice(0,3)),points);
+  assert.deepEqual(await pixels(page.locator('#overlayCanvas')),expectedColors);
+  await page.locator('#editTemplate').click();
+  await page.locator('#editorCanvas[data-state=current]').waitFor();
+  assert.deepEqual(await pixels(page.locator('#editorCanvas')),expectedColors);
+  await page.locator('#editorClose').click();
+  if(process.env.SCUBA_MEDIA_TEST==='1'){
+    for(const format of ['png','mp4']){
+      const download=page.waitForEvent('download');
+      if(format==='mp4'){
+        await page.locator('#export').click();
+        await page.getByText('Ready to save').waitFor();
+        await page.locator('#save').click();
+      }else await page.locator('#png').click();
+      const path=artifacts+'/shapes.'+format;
+      await (await download).saveAs(path);
+      const frame=execFileSync('ffmpeg',['-v','error','-i',path,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']);
+      assert.equal(frame.length,200*100*3);
+      // Sample away from edges for chroma-subsampled H.264.
+      for(const [x,y,channel] of [[30,20,2],[30,40,1],[12,24,0]]){
+        const index=(y*200+x)*3;
+        assert.ok(frame[index+channel]>190,format+' shape at '+x+','+y);
+      }
+    }
+  }
   await page.locator('#template').selectOption('profile-full');
   if(process.env.SCUBA_MEDIA_TEST==='1'){
     const clip=artifacts+'/camera.mp4';

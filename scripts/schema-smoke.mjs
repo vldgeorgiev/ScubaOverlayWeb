@@ -203,6 +203,13 @@ try{
     const textItem='width: 100\nheight: 100\nitems:\n- type: text\n  ';
     const textLabels=completeSource(textItem,textItem.length,'en').options.map(o=>o.label);
     assert.deepEqual(textLabels.sort(),['font','position','text']);
+    for(const [kind,keys] of [
+      ['line',['color','end','start','thickness']],
+      ['square',['color','fill_color','position','size','thickness']],
+    ]){
+      const shape=textItem.replace('type: text','type: '+kind);
+      assert.deepEqual(completeSource(shape,shape.length,'en').options.map(o=>o.label).sort(),keys);
+    }
   });
 
   await test('nested graph completion and flow mapping keys',()=>{
@@ -235,7 +242,7 @@ try{
     const show='width: 800\nheight: 300\ngraph:\n  gas_changes: { show: t';
     assert.deepEqual(completeSource(show,show.length,'en').options.map(o=>o.label),['true','false']);
     const type='width: 800\nheight: 300\nitems:\n  - type: ';
-    assert.deepEqual(completeSource(type,type.length,'en').options.map(o=>o.label),['text','data']);
+    assert.deepEqual(completeSource(type,type.length,'en').options.map(o=>o.label),['text','data','line','square']);
     const compute='width: 800\nheight: 300\nitems:\n  - type: data\n    compute: "{fra';
     const placeholders=completeSource(compute,compute.length,'en');
     assert.equal(placeholders.from,compute.length-3);
@@ -256,7 +263,7 @@ try{
   await test('items sequence completion offers new items',()=>{
     const text='width: 100\nheight: 100\nitems:\n  ';
     const result=completeSource(text,text.length,'en');
-    assert.deepEqual(result.options.map(o=>o.label),['- type: data','- type: text']);
+    assert.deepEqual(result.options.map(o=>o.label),['- type: data','- type: text','- type: line','- type: square']);
     assert.equal(result.options[0].apply,'- type: data\n    field: ');
   });
 

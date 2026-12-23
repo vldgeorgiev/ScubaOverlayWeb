@@ -38,6 +38,7 @@ type SchemaNode={
   /** Insert value form for completions, for example a flow mapping. */
   applyValue?:string;
   nullable?:boolean;
+  required?:boolean;
   default?:unknown;
   maxItems?:number;
 };
@@ -189,8 +190,11 @@ function compile(sources:SchemaSources):Catalog{
     const props=owner(stack,'properties');
     if(kind==='map'&&props&&isObject(props.obj.properties)){
       const children:Record<string,SchemaNode>={};
+      const required=get(stack,'required');
       for(const [key,child] of Object.entries(props.obj.properties)){
-        if(isObject(child)) children[key]=build(child,props.id?props.id+'.'+key:key,key,node.group);
+        if(!isObject(child)) continue;
+        children[key]=build(child,props.id?props.id+'.'+key:key,key,node.group);
+        children[key].required=Array.isArray(required)&&required.includes(key);
       }
       node.children=children;
     }
@@ -222,11 +226,7 @@ function compile(sources:SchemaSources):Catalog{
       const tag=props.obj.properties[disc];
       const value=isObject(tag)?get(layers(schema,tag,''),'const'):undefined;
       if(typeof value!=='string') throw Error('Each item variant needs a const '+disc);
-      const children:Record<string,SchemaNode>={};
-      for(const [name,prop] of Object.entries(props.obj.properties)){
-        if(isObject(prop)) children[name]=build(prop,props.id+'.'+name,name,rootChildren[key].group);
-      }
-      variants[value]=children;
+      variants[value]={...build(option,key+'[]',key,rootChildren[key].group).children};
     }
   }
   const anyItem:Record<string,SchemaNode>={};
@@ -305,7 +305,7 @@ const messages={
   wrongItemKey:['{key} is not used by {type} items.','{key} не се използва от елементи от тип {type}.'],
   tooManyItems:['Use up to {max} items.','Използвайте до {max} елемента.'],
   itemMap:['Each item must be a mapping that starts with type.','Всеки елемент трябва да е речник, започващ с type.'],
-  itemType:['Item type must be text or data.','Типът на елемента трябва да е text или data.'],
+  itemType:['Choose an item type from {types}.','Изберете тип елемент от {types}.'],
   unknownField:['Unknown field {field}. The fallback is shown.','Непознато поле {field}. Показва се резервният текст.'],
   fieldIndex:['{field} is rarely reported. Logs usually provide indexes {range}.','{field} рядко се отчита. Логовете обикновено имат индекси {range}.'],
   noField:['Data item has no field or compute, so only the fallback is shown.','Елементът няма field или compute и показва само резервния текст.'],
@@ -488,6 +488,9 @@ function checkMap(ctx:Context,schema:SchemaNode,node:unknown,key:string,where:[n
     return undefined;
   }
   const own=range(node,where);
+  for(const [name,child] of Object.entries(children)){
+    if(child.required&&!mapGet(node,name)) report(ctx,ownerRange(ctx,own,source),'error',messages.required,{key:name});
+  }
   for(const pair of node.items){
     const name=keyName(pair);
     const at=pairRange(pair,own);
@@ -533,13 +536,13 @@ function checkItems(ctx:Context,pair:Pair,source:string){
     const type=scalarValue(typePair?.value);
     const own=typeof type==='string'&&Object.hasOwn(cat.variants,type)?cat.variants[type]:undefined;
     if(!own){
-      report(ctx,typePair?pairRange(typePair,at):ownerRange(ctx,at,source),'error',messages.itemType);
+      report(ctx,typePair?pairRange(typePair,at):ownerRange(ctx,at,source),'error',messages.itemType,{types:Object.keys(cat.variants).join(', ')});
       checkMap(ctx,cat.root,item,'item',at,source,cat.anyItem);
       continue;
     }
     const foreign=Object.fromEntries(Object.entries(cat.anyItem).filter(([name])=>!(name in own)));
     checkMap(ctx,cat.root,item,'item',at,source,own,{keys:foreign,type:String(type)});
-    // Contextual rules for the two renderer item kinds.
+    // Text and data have optional properties with useful fallback warnings.
     const first=ownerRange(ctx,at,source);
     if(own===textItem){
       if(!mapGet(item,'text')) report(ctx,first,'warning',messages.missingText);

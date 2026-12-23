@@ -114,7 +114,7 @@ properties:
         x-enum-help: { C: Celsius, F: Fahrenheit }
         examples: [F]
   items:
-    description: Up to 150 text or data items drawn over the frame.
+    description: Up to 150 text, data, line or square items, drawn in list order.
     x-group: items
     type: [array, "null"]
     maxItems: 150
@@ -392,7 +392,7 @@ $defs:
         x-axis: x
         examples: [120]
       y:
-        description: Vertical pixel position of the top of the text from the top edge.
+        description: Vertical pixel position from the top edge.
         type: number
         x-axis: "y"
         examples: [200]
@@ -468,6 +468,8 @@ $defs:
     oneOf:
       - $ref: "#/$defs/dataItem"
       - $ref: "#/$defs/textItem"
+      - $ref: "#/$defs/lineItem"
+      - $ref: "#/$defs/squareItem"
   dataItem:
     type: object
     required: [type]
@@ -539,17 +541,81 @@ $defs:
         examples: ["CC"]
       position:
         $ref: "#/$defs/position"
-        description: Top-left position of the text.
+        description: Top-left position of the text or square.
         examples: [{ x: 180, y: 400 }]
       font:
         $ref: "#/$defs/itemFont"
         description: Font for this text. Missing properties come from default_label_font.
         examples: [{ name: "Arial Bold", size: 42, color: "#FFFFFF" }]
-  itemType:
-    description: "Item kind: text draws fixed text, data draws a label and a reading."
+  shapeColor:
+    description: Line or square border color. Defaults to white. Use transparent for a fill only.
     type: string
-    enum: [text, data]
-    x-enum-help: { text: Fixed text, data: Label and dive reading }
+    x-format: color
+    default: "#FFFFFF"
+    examples: ["#00BAEF"]
+  thickness:
+    description: Line or square border thickness in pixels. Defaults to one pixel.
+    type: number
+    minimum: 1
+    maximum: 1920
+    default: 1
+    examples: [2]
+  lineItem:
+    type: object
+    required: [type, start, end]
+    properties:
+      type:
+        $ref: "#/$defs/itemType"
+        const: line
+      start:
+        $ref: "#/$defs/position"
+        type: object
+        required: [x, y]
+        description: Starting point of the line in pixels.
+        examples: [{ x: 20, y: 80 }]
+      end:
+        $ref: "#/$defs/position"
+        type: object
+        required: [x, y]
+        description: Ending point of the line in pixels.
+        examples: [{ x: 180, y: 80 }]
+      color:
+        $ref: "#/$defs/shapeColor"
+      thickness:
+        $ref: "#/$defs/thickness"
+  squareItem:
+    type: object
+    required: [type, position, size]
+    properties:
+      type:
+        $ref: "#/$defs/itemType"
+        const: square
+      position:
+        $ref: "#/$defs/position"
+        type: object
+        required: [x, y]
+        description: Top-left position of the square.
+        examples: [{ x: 20, y: 20 }]
+      size:
+        description: Side length of the square in pixels, including its border.
+        type: number
+        minimum: 1
+        maximum: 1920
+        examples: [48]
+      color:
+        $ref: "#/$defs/shapeColor"
+      thickness:
+        $ref: "#/$defs/thickness"
+      fill_color:
+        description: Interior color of the square. Omit for an unfilled outline.
+        type: string
+        x-format: color
+        examples: ["#123456"]
+  itemType:
+    description: "Item kind: fixed text, a dive reading, a line or a square."
+    type: string
+    enum: [text, data, line, square]
+    x-enum-help: { text: Fixed text, data: Label and dive reading, line: Straight line, square: Outlined or filled square }
     examples: [text]
   fieldName:
     type: string

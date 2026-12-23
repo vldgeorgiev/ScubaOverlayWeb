@@ -102,6 +102,9 @@ try{
       ['huge width',base.replace('width: 400','width: 1921')],
       ['quoted height',base.replace('height: 300','height: "300"')],
       ['unknown item type',base.replace('type: data','type: image')],
+      ['missing endpoint','width: 100\nheight: 100\nitems: [{type: line, start: {x: 4, y: 1}}]'],
+      ['missing coordinate','width: 100\nheight: 100\nitems: [{type: square, position: {x: 0}, size: 10}]'],
+      ['invalid side','width: 100\nheight: 100\nitems: [{type: square, position: {x: 0, y: 0}, size: 0}]'],
       ['nothing to draw','width: 100\nheight: 100\n'],
       ['empty items and graph','width: 100\nheight: 100\nitems: []\ngraph: {}\n'],
       ['too many items','width: 100\nheight: 100\nitems:\n'+'  - {type: text, text: a, position: {x: 1, y: 1}}\n'.repeat(maxTemplateItems+1)],
@@ -174,7 +177,7 @@ try{
     assert.equal(valid(parse(empty)),true);
   });
 
-  await test('item variants: text and data keys, discriminator and oneOf',()=>{
+  await test('item variants: text, data and shape keys, discriminator and oneOf',()=>{
     const item=at('/$defs/item');
     assert.equal(item({type:'text',text:'CC',position:{x:1,y:2},font:{size:20}}),true);
     assert.equal(item({type:'data',field:'depth',label:null,label_font:{color:'#fff'},unit:'m',precision:1}),true);
@@ -184,7 +187,15 @@ try{
     assert.equal(item({type:'text',font:{size:2}}),false);
     assert.equal(item({type:'data',data_position:{x:'left'}}),false);
     const variants=schema.$defs.item.oneOf.map(ref=>schema.$defs[ref.$ref.split('/').pop()].properties.type.const);
-    assert.deepEqual(variants.sort(),['data','text']);
+    assert.deepEqual(variants.sort(),['data','line','square','text']);
+    const line={type:'line',start:{x:1,y:2},end:{x:20,y:20}};
+    const square={type:'square',position:{x:4,y:5},size:10,fill_color:'#123456'};
+    for(const shape of [line,square]){
+      assert.ok(item(shape));
+      assert.ok(!item({...shape,thickness:0}));
+    }
+    assert.ok(!item({...line,start:{y:2}}));
+    assert.ok(!item({...square,size:-1}));
   });
 
   await test('field catalog accepts listed fields and any sensor index',()=>{

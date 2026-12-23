@@ -121,3 +121,22 @@
         show_ticks: true
         tick_interval: 600
         tick_format: mm
+- id: line
+  name: Line
+  description: Horizontal divider with adjustable thickness.
+  body: |-
+    - type: line
+      start: { x: 20, y: 80 }
+      end: { x: 180, y: 80 }
+      color: "#FFFFFF"
+      thickness: 2
+- id: square
+  name: Square
+  description: Square with a border and a fill.
+  body: |-
+    - type: square
+      position: { x: 20, y: 20 }
+      size: 48
+      color: "#FFFFFF"
+      thickness: 2
+      fill_color: "#123456"
