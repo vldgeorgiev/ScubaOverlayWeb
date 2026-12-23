@@ -27,8 +27,8 @@ try{
   const templateDir=rootDir+'src/templates/';
   const builtins=(await readdir(templateDir)).filter(name=>name.endsWith('.yaml')).sort();
 
-  await test('six built-ins validate without errors or warnings in both languages',async()=>{
-    assert.equal(builtins.length,6);
+  await test('seven built-ins validate without errors or warnings in both languages',async()=>{
+    assert.equal(builtins.length,7);
     for(const name of builtins){
       const text=await readFile(templateDir+name,'utf8');
       for(const lang of ['en','bg']){

@@ -80,8 +80,8 @@ try{
     assert.throws(()=>schemaFromYaml(schemaText.replace('$ref: "#/$defs/itemFont"','$ref: "#/$defs/missing"')),/Unresolved/);
   });
 
-  await test('all six shipped layouts validate with Ajv and the generator',async()=>{
-    assert.equal(builtins.length,6);
+  await test('all seven shipped layouts validate with Ajv and the generator',async()=>{
+    assert.equal(builtins.length,7);
     let profiles=0, instruments=0;
     for(const name of builtins){
       const text=await readFile(templateDir+name,'utf8');
@@ -91,7 +91,7 @@ try{
       else profiles++;
     }
     assert.equal(profiles,2);
-    assert.equal(instruments,4);
+    assert.equal(instruments,5);
   });
 
   await test('hard errors agree between Ajv, the editor and the generator',()=>{

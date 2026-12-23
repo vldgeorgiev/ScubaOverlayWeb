@@ -506,6 +506,20 @@ $defs:
         $ref: "#/$defs/itemFont"
         description: Value font. Missing properties come from default_data_font.
         examples: [{ size: 90, width_scale: 0.51, color: "#a9e3ce" }]
+      max_width:
+        description: Maximum width of the value and unit in pixels. Wider readings shrink horizontally to fit.
+        type: number
+        minimum: 1
+        maximum: 1920
+        examples: [175]
+      stack_unit:
+        description: Stack the unit letters vertically when using unit_font.
+        type: boolean
+        examples: [true]
+      unit_font:
+        $ref: "#/$defs/itemFont"
+        description: Separate font for the unit, aligned to the value baseline. Inherits the label font.
+        examples: [{ size: 32, color: "#49BCE7" }]
       unit:
         description: Unit text after the value. Depth, pressure and temperature units switch to ft, psi or °F with imperial output.
         type: string
@@ -628,6 +642,10 @@ $defs:
         description: Elapsed dive time as m:ss.
       - const: depth
         description: Current depth in metres, or feet with imperial units.
+      - const: max_depth
+        description: Maximum depth reached so far, in metres or feet.
+      - const: gas_name
+        description: Gas label from the current mix (AIR, NX, TX or O₂).
       - const: temperature
         description: Water temperature in °C, or °F with imperial units. One decimal unless precision is set.
       - const: stop_depth

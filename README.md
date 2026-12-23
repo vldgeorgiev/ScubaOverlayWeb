@@ -17,7 +17,7 @@ Turn a dive-computer log into a video overlay for your dive footage. Choose a Pe
 ## Features
 
 - **Dive log import.** Drag in a single dive from Subsurface (`.ssrf`), a metric Shearwater XML export, a dive computer FIT file, or UDDF. Try the bundled sample dive without supplying a file.
-- **Instrument panels.** Choose **Shearwater Perdix AI · OC**, **Shearwater Perdix AI · CCR**, **Shearwater NERD · CCR**, or **Halcyon Symbios · OC**. Display depth, time, temperature, tank pressure or PPO₂, and decompression readings where the log supplies them.
+- **Instrument panels.** Choose **Shearwater Perdix AI · OC**, **Shearwater Perdix AI · CCR**, **Shearwater NERD · CCR**, **Shearwater Perdix 3 Rec**, or **Halcyon Symbios · OC**. Display depth, time, temperature, tank pressure or PPO₂, and decompression readings where the log supplies them.
 - **Depth profiles.** Choose Simple or Full. Scrub the dive and see the current position. The Full layout adds a grid, gas-change markers, and logged stop-depth shading.
 - **Overlay export.** Save a PNG or export a full dive or selected segment as an H.264 MP4. Choose metric or imperial display units and an export rate from 1 to 30 fps.
 - **Camera matching.** Drag in an MP4 or MOV to suggest a dive segment from its recording timestamp, with an editable clock correction.
@@ -81,6 +81,8 @@ background_image: https://example.com/images/perdix.png
 ```
 
 The app asks before contacting the image host, which can see your IP address. It sends no cookies or referrer. Use a PNG, JPEG or WebP up to 5 MB and 4096 × 4096 pixels. The server must allow cross-origin requests (CORS) for other origins. Redirects are blocked and downloads time out after 10 seconds. If the download fails or you prefer to stay offline, select the YAML and a local image with the same filename together. Local files take priority. The browser saves the image with the template for future visits. Reimport the YAML to refresh it.
+
+The Perdix 3 Rec layout uses `max_depth` for the deepest reading reached so far and `gas_name` for the current gas label. Use `max_width` to fit long readings, `unit_font` to style a unit separately and `stack_unit: true` to arrange its letters vertically.
 
 Set `precision` on a data item to control decimal places, and `fahrenheit_precision` on a temperature item to override precision in Fahrenheit (the Perdix OC template uses zero). Font settings also support `width_scale` for narrower or wider glyphs. The original Python project has detailed guides for the base layout fields. [Instrument templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/template-guide.md) · [Profile templates](https://github.com/vldgeorgiev/ScubaOverlay/blob/0d1919584abae10799c2263133cf1d3de9c6be72/docs/profile-template-guide.md)
 

@@ -9,6 +9,7 @@ const perdixSource=await readFile('src/templates/perdix-ai-oc-tech.yaml','utf8')
 const simpleSource=await readFile('src/templates/profile-simple.yaml','utf8');
 const perdixPng=await readFile('src/templates/perdix.png');
 const presetFiles={
+  'perdix-3-rec':'shearwater-perdix-3-rec.yaml',
   'perdix-oc':'perdix-ai-oc-tech.yaml','perdix-cc':'perdix-ai-cc-tech.yaml','symbios-oc':'halcyon-symbios-oc.yaml',
   'nerd-2-ccr':'shearwater-nerd-2-ccr.yaml','profile-simple':'profile-simple.yaml','profile-full':'profile-full.yaml',
 };

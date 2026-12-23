@@ -70,6 +70,12 @@ function field(name:string,s:Reading|undefined,time:string):Field {
   switch(name){
     case 'time': return time;
     case 'depth': return s?.depth;
+    case 'max_depth': return s?.maxDepth;
+    case 'gas_name':
+      if(s?.fractionO2===undefined) return undefined;
+      if(s.fractionHe) return 'TX';
+      if(s.fractionO2===1) return 'O₂';
+      return Math.round(s.fractionO2*100)===21?'AIR':'NX';
     case 'temperature': return s?.temp;
     case 'stop_depth': return s?.stop;
     case 'stop_time': return s?.stop_time;
@@ -118,23 +124,46 @@ function paintShape(ctx:CanvasRenderingContext2D,item:Data){
 }
 
 export function paintItems(ctx:CanvasRenderingContext2D,t:Template,s:Reading|undefined,time:string,imperial:boolean) {
-  const draw=(text:string,position:unknown,font:unknown,defaults:unknown)=>{
+  const draw=(text:string,position:unknown,font:unknown,defaults:unknown,item?:Data,unit?:string)=>{
     const p=obj(position), f={...obj(defaults),...obj(font)};
     ctx.textBaseline='alphabetic';
     ctx.fillStyle=str(f.color,'#fff');
     ctx.font=(/bold/i.test(str(f.name))?'700 ':'400 ')+num(f.size,26,6,180)+'px Arial, sans-serif';
     const x=num(p.x,0);
-    const y=num(p.y,0)+ctx.measureText(text).fontBoundingBoxAscent;
+    const metrics=ctx.measureText(text);
+    const y=num(p.y,0)+metrics.fontBoundingBoxAscent;
     const widthScale=num(f.width_scale,1,0.25,2);
-    if(widthScale===1){
+    const maxWidth=item?.max_width;
+    if(!unit&&widthScale===1&&!maxWidth){
       ctx.fillText(text,x,y);
-    }else{
-      ctx.save();
-      ctx.translate(x,y);
-      ctx.scale(widthScale,1);
-      ctx.fillText(text,0,0);
-      ctx.restore();
+      return;
     }
+    const width=metrics.width*widthScale;
+    ctx.save();
+    ctx.translate(x,y);
+    if(unit){
+      const suffix={...obj(t.config.default_label_font),...obj(item?.unit_font)};
+      const unitScale=num(suffix.width_scale,1,0.25,2);
+      const size=num(suffix.size,26,6,180);
+      const lines=item?.stack_unit?[...unit]:[unit];
+      ctx.save();
+      ctx.font=(/bold/i.test(str(suffix.name))?'700 ':'400 ')+size+'px Arial, sans-serif';
+      ctx.fillStyle=str(suffix.color,'#fff');
+      const unitWidth=Math.max(...lines.map(line=>ctx.measureText(line).width))*unitScale;
+      const total=width+4+unitWidth;
+      const fit=typeof maxWidth==='number'&&maxWidth>0&&total>maxWidth?maxWidth/total:1;
+      ctx.scale(fit,1);
+      ctx.translate(width+4,0);
+      ctx.scale(unitScale,1);
+      lines.forEach((line,i)=>ctx.fillText(line,0,(i+1-lines.length)*size));
+      ctx.restore();
+      ctx.scale(fit,1);
+    }else if(typeof maxWidth==='number'&&maxWidth>0&&width>maxWidth){
+      ctx.scale(maxWidth/width,1);
+    }
+    ctx.scale(widthScale,1);
+    ctx.fillText(text,0,0);
+    ctx.restore();
   };
   for(const item of t.items){
     if(item.type==='line'||item.type==='square'){
@@ -152,7 +181,7 @@ export function paintItems(ctx:CanvasRenderingContext2D,t:Template,s:Reading|und
     let unit=str(item.unit);
     if(typeof value==='number'){
       if(imperial||unitSettings.depth==='ft') {
-        if(name==='depth'||name==='stop_depth'){value*=3.28084;if(unit) unit='ft';}
+        if(name==='depth'||name==='stop_depth'||name==='max_depth'){value*=3.28084;if(unit) unit='ft';}
       }
       if(imperial||unitSettings.pressure==='psi') {
         if(name.startsWith('pressure[')){value*=14.5038;if(unit) unit='psi';}
@@ -173,7 +202,9 @@ export function paintItems(ctx:CanvasRenderingContext2D,t:Template,s:Reading|und
       return String(part);
     });
     draw(str(item.label),item.label_position,item.label_font,t.config.default_label_font);
-    draw(value===undefined?str(item.fallback,'—'):String(value)+(unit?' '+unit:''),item.data_position,item.data_font,t.config.default_data_font);
+    const separateUnit=Boolean(item.unit_font)&&value!==undefined;
+    const text=value===undefined?str(item.fallback,'—'):String(value)+(unit&&!separateUnit?' '+unit:'');
+    draw(text,item.data_position,item.data_font,t.config.default_data_font,item,separateUnit?unit:undefined);
   }
 }
 

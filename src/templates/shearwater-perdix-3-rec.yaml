@@ -1,0 +1,85 @@
+template_name: Shearwater Perdix 3 · Rec
+width: 808
+height: 726
+background_image: templates/perdix-3.png
+chroma_color: "#00FF00"
+
+default_label_font: { name: Arial, size: 40, width_scale: 0.75, color: "#49BCE7" }
+default_data_font: { name: Arial, size: 68, width_scale: 0.78, color: "#FFFFFF" }
+
+items:
+  # Display dividers
+  - type: line
+    start: { x: 367, y: 189 }
+    end: { x: 367, y: 417 }
+    color: "#38B6E9"
+    thickness: 3
+  - type: line
+    start: { x: 157, y: 417 }
+    end: { x: 637, y: 417 }
+    color: "#38B6E9"
+    thickness: 3
+
+  # Depth and no-decompression limit
+  - type: data
+    field: depth
+    precision: 1
+    unit: m
+    data_position: { x: 182, y: 184 }
+    data_font: { size: 112, width_scale: 0.56 }
+    unit_font: { size: 44, width_scale: 0.7 }
+    max_width: 175
+  - type: data
+    field: ndl
+    label: NDL
+    label_position: { x: 467, y: 191 }
+    data_position: { x: 442, y: 231 }
+    precision: 0
+    unit: min
+    unit_font: { size: 43, width_scale: 0.74 }
+    max_width: 178
+
+  # Dive time and first transmitter
+  - type: data
+    field: time
+    label: TIME
+    label_position: { x: 204, y: 304 }
+    data_position: { x: 182, y: 344 }
+    max_width: 175
+  - type: data
+    field: pressure[0]
+    label: T1
+    label_position: { x: 484, y: 304 }
+    data_position: { x: 452, y: 344 }
+    precision: 0
+    unit: BAR
+    stack_unit: true
+    unit_font: { size: 18, width_scale: 0.82 }
+    max_width: 176
+
+  # Oxygen percentage, gas and running maximum depth
+  - type: data
+    compute: "{fractionO2:02%}"
+    unit: "%"
+    data_position: { x: 186, y: 427 }
+    data_font: { size: 41, width_scale: 0.72 }
+    max_width: 92
+  - type: line
+    start: { x: 168, y: 501 }
+    end: { x: 246, y: 501 }
+    color: "#8C7AB7"
+    thickness: 36
+  - type: data
+    field: gas_name
+    data_position: { x: 181, y: 485 }
+    data_font: { name: Arial Bold, size: 29, width_scale: 0.95, color: "#07070B" }
+    max_width: 62
+  - type: data
+    field: max_depth
+    label: MAX
+    label_position: { x: 342, y: 420 }
+    data_position: { x: 312, y: 460 }
+    precision: 1
+    unit: m
+    unit_font: { size: 43, width_scale: 0.7 }
+    max_width: 183

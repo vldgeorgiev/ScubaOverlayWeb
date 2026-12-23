@@ -1,3 +1,5 @@
+import perdix3Url from './templates/perdix-3.png?url';
+import perdix3Rec from './templates/shearwater-perdix-3-rec.yaml?raw';
 import nerdUrl from './templates/shearwater-nerd-eyepiece.png?url';
 import nerd from './templates/shearwater-nerd-2-ccr.yaml?raw';
 import symbiosOc from './templates/halcyon-symbios-oc.yaml?raw';
@@ -14,6 +16,7 @@ import {LocalizedError} from './language';
 export const builtinSources = new Map([
   ['perdix-oc',{name:'Shearwater Perdix AI · OC',file:'perdix-ai-oc-tech.yaml',yaml:oc}],
   ['perdix-cc',{name:'Shearwater Perdix AI · CCR',file:'perdix-ai-cc-tech.yaml',yaml:cc}],
+  ['perdix-3-rec',{name:'Shearwater Perdix 3 Rec',file:'shearwater-perdix-3-rec.yaml',yaml:perdix3Rec}],
   ['symbios-oc',{name:'Halcyon Symbios · OC',file:'halcyon-symbios-oc.yaml',yaml:symbiosOc}],
   ['nerd-2-ccr',{name:'Shearwater NERD · CCR',file:'shearwater-nerd-2-ccr.yaml',yaml:nerd}],
   ['profile-simple',{name:'Depth profile · Simple',file:'profile-simple.yaml',yaml:simple}],
@@ -23,6 +26,7 @@ export const builtinSources = new Map([
 export const builtins = new Map([...builtinSources].map(([id,source])=>[id,parseTemplate(source.yaml,source.name)]));
 
 const backgrounds = new Map([
+  ['perdix-3.png',perdix3Url],
   ['perdix.png',perdixUrl],
   ['halcyon-symbios.png',symbiosUrl],
   ['shearwater-nerd-eyepiece.png',nerdUrl],

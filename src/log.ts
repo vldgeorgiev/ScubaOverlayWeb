@@ -1,6 +1,6 @@
 import {parseUddf} from './uddf-log';
 
-export type Reading = { time:number; depth?:number; temp?:number; ndl?:number; tts?:number; stop?:number; stop_time?:number; fractionO2?:number; fractionHe?:number; pressures:Array<number|undefined>; sensors:Array<number|undefined> };
+export type Reading = { time:number; depth?:number; maxDepth?:number; temp?:number; ndl?:number; tts?:number; stop?:number; stop_time?:number; fractionO2?:number; fractionHe?:number; pressures:Array<number|undefined>; sensors:Array<number|undefined> };
 
 export function gasMix(fractionO2?:number,fractionHe?:number) {
   return {fractionO2,fractionHe:fractionHe??(fractionO2===undefined?undefined:0)};
@@ -9,6 +9,18 @@ export function gasMix(fractionO2?:number,fractionHe?:number) {
 export type DiveLog={samples:Reading[];clock:string;shearwater?:true};
 
 export async function importDiveLog(bytes:ArrayBuffer,filename:string):Promise<DiveLog> {
+  const dive=await parseDive(bytes,filename);
+  // Compute once for the full dive so seeking backwards or exporting a segment
+  // always uses the deepest reading up to that point.
+  let deepest:number|undefined;
+  for(const sample of dive.samples){
+    if(sample.depth!==undefined) deepest=Math.max(deepest??sample.depth,sample.depth);
+    sample.maxDepth=deepest;
+  }
+  return dive;
+}
+
+async function parseDive(bytes:ArrayBuffer,filename:string):Promise<DiveLog> {
   const header=new Uint8Array(bytes,0,Math.min(bytes.byteLength,12));
   if(/\.fit$/i.test(filename)||new TextDecoder().decode(header.subarray(8))==='.FIT'){
     const {parseFitLog}=await import('./fit-log');

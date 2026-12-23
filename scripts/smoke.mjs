@@ -59,7 +59,7 @@ try {
     override:{clock:'2024-06-04T10:00:00',raw:'4/6/2024 10:00:00'},hours:[0,3,-2,undefined],
   });
   assert.deepEqual(await page.locator('#template option').evaluateAll(options=>options.map(option=>option.value)),[
-    'profile-full','profile-simple','symbios-oc','nerd-2-ccr','perdix-cc','perdix-oc',
+    'profile-full','profile-simple','symbios-oc','nerd-2-ccr','perdix-3-rec','perdix-cc','perdix-oc',
   ]);
   assert.equal(await page.locator('#template').inputValue(),'perdix-oc');
   assert.equal(await page.locator('#fps').inputValue(),'5');
@@ -89,6 +89,24 @@ try {
   assert.equal(values[2].fractionO2,.15);
   assert.equal(values[2].fractionHe,.26);
   assert.equal(values[3].fractionO2,1);
+  const rec=await page.evaluate(async data=>{
+    const {at,importDiveLog}=await import('/src/log.ts');
+    const {samples}=await importDiveLog(Uint8Array.from(data).buffer,'dive.ssrf');
+    const {builtins}=await import('/src/builtins.ts');
+    const {paintItems}=await import('/src/template.ts');
+    const canvas=document.createElement('canvas');
+    const context=canvas.getContext('2d');
+    const template=builtins.get('perdix-3-rec');
+    return [3248,587,586].map(time=>{
+      const sample=at(samples,time);
+      const maximum=Math.max(...samples.filter(s=>s.time<=time).map(s=>s.depth??-Infinity));
+      const text=[];
+      context.fillText=value=>text.push(value);
+      paintItems(context,template,sample,'0:00',true);
+      return [sample.maxDepth===maximum,text.includes((maximum*3.28084).toFixed(1)),text.includes('ft'),text.find(t=>['NX','TX','O₂'].includes(t))];
+    });
+  },bytes);
+  assert.deepEqual(rec,['O₂','TX','NX'].map(gas=>[true,true,true,gas]));
   assert.equal(await page.locator('#duration').inputValue(),'4446');
   await page.locator('#start').fill('10');
   await page.locator('#duration').fill('2.5');
@@ -101,7 +119,7 @@ try {
   for(const [id,name,w,h] of [
     ['perdix-oc','perdix-ai-oc-tech',750,600],['perdix-cc','perdix-ai-cc-tech',750,600],
     ['symbios-oc','halcyon-symbios-oc',800,536],
-    ['nerd-2-ccr','shearwater-nerd-2-ccr',640,640],
+    ['nerd-2-ccr','shearwater-nerd-2-ccr',640,640],['perdix-3-rec','shearwater-perdix-3-rec',808,726],
     ['profile-simple','profile-simple',800,300],['profile-full','profile-full',800,300],
   ]){
     await page.locator('#template').selectOption(id);
@@ -392,7 +410,7 @@ items:
   assert.equal(await page.locator('#overlayCanvas').getAttribute('width'),'320');
   assert.equal(requests,2);
   await page.evaluate(()=>document.querySelector('#overlayCanvas').toDataURL());
-  console.log('Sample readings, date formats, six templates, segment exports, and custom import passed.');
+  console.log('Sample readings, date formats, seven templates, segment exports, and custom import passed.');
   await editorSmoke(browser,url);
 } finally {
   await browser?.close();
